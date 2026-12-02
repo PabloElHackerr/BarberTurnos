@@ -445,6 +445,9 @@ isOneToOne: false
 "cancel_booking_by_token":
 { Args: { "p_reason"?: string,"p_token": string }; Returns: Json
                            },
+"create_booking_with_ticket":
+{ Args: { "p_customer_email"?: string,"p_customer_name": string,"p_customer_notes"?: string,"p_customer_phone": string,"p_service_id": string,"p_slug": string,"p_staff_id"?: string,"p_starts_at": string,"p_ticket": string }; Returns: Json
+                           },
 "create_public_booking":
 { Args: { "p_customer_email"?: string,"p_customer_name": string,"p_customer_notes"?: string,"p_customer_phone": string,"p_service_id": string,"p_slug": string,"p_staff_id"?: string,"p_starts_at": string }; Returns: Json
                            },

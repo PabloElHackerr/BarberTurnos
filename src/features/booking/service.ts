@@ -63,6 +63,7 @@ export async function fetchAvailableSlots(
 export async function createBooking(
   client: PublicClient,
   input: CreateBookingInput,
+  ticket: string,
 ): Promise<ActionResult<CreatedBooking>> {
   const parsed = createBookingSchema.safeParse(input);
   if (!parsed.success) return bookingError("validation_error");
@@ -71,7 +72,8 @@ export async function createBooking(
   const phone = normalizePhone(customer.phone);
   if (!phone) return bookingError("invalid_phone");
 
-  const { data, error } = await client.rpc("create_public_booking", {
+  const { data, error } = await client.rpc("create_booking_with_ticket", {
+    p_ticket: ticket,
     p_slug: slug,
     p_service_id: serviceId,
     p_starts_at: new Date(startsAt).toISOString(),

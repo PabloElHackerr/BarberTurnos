@@ -31,10 +31,10 @@ select ok(
   'anon no puede ejecutar funciones del panel');
 
 select ok(
-  has_function_privilege('anon', 'public.create_public_booking(text, uuid, timestamptz, text, text, text, text, uuid)', 'execute')
+  has_function_privilege('anon', 'public.create_booking_with_ticket(text, text, uuid, timestamptz, text, text, text, text, uuid)', 'execute')
   and has_function_privilege('anon', 'public.get_available_slots(text, uuid, date, uuid)', 'execute')
   and has_function_privilege('anon', 'public.cancel_booking_by_token(text, text)', 'execute'),
-  'anon sí puede consultar disponibilidad, reservar y cancelar con token');
+  'anon sí puede consultar disponibilidad, reservar con ticket y cancelar con token');
 
 select is(
   (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace

@@ -4,12 +4,15 @@
  * Server Actions del flujo público. Son endpoints públicos: validan la entrada
  * y delegan en funciones de la base de datos que vuelven a validar todo.
  */
+import { getClientIp } from "@/lib/client-ip";
+import { serverEnv } from "@/lib/server-env";
 import { createPublicClient } from "@/lib/supabase/public";
 
 import { bookingError } from "./errors";
-import { availabilityQuerySchema, cancelTokenSchema, ymdSchema } from "./schemas";
+import { availabilityQuerySchema, cancelTokenSchema, createBookingSchema, ymdSchema } from "./schemas";
 import * as service from "./service";
 import type { CreateBookingInput } from "./schemas";
+import { signBookingTicket } from "./ticket";
 
 export async function getAvailableDatesAction(input: {
   slug: string;
@@ -31,7 +34,13 @@ export async function getAvailableSlotsAction(input: { slug: string; serviceId: 
 }
 
 export async function createBookingAction(input: CreateBookingInput) {
-  return service.createBooking(createPublicClient(), input);
+  const parsed = createBookingSchema.safeParse(input);
+  if (!parsed.success) return bookingError("validation_error");
+  const ticket = signBookingTicket(serverEnv().BOOKING_TICKET_SECRET, {
+    slug: parsed.data.slug,
+    ip: await getClientIp(),
+  });
+  return service.createBooking(createPublicClient(), input, ticket);
 }
 
 export async function cancelBookingAction(input: { token: string; reason?: string }) {

@@ -107,5 +107,9 @@ export type BookingErrorCode =
   | "booking_completed"
   | "booking_already_cancelled"
   | "booking_not_cancellable"
+  | "ticket_invalid"
+  | "ticket_expired"
+  | "ticket_used"
+  | "tickets_not_configured"
   | "validation_error"
   | "unexpected_error";

@@ -7,6 +7,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { testTicket } from "./helpers";
+
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const SLUG = "barberia-el-estilo";
@@ -72,7 +74,8 @@ describe.skipIf(!url || !key)("Reservas concurrentes (Supabase local)", () => {
 
     const results = await Promise.all(
       Array.from({ length: attempts }, (_, i) =>
-        newClient().rpc("create_public_booking", {
+        newClient().rpc("create_booking_with_ticket", {
+          p_ticket: testTicket(),
           p_slug: SLUG,
           p_service_id: serviceId,
           p_starts_at: slot.starts_at,
@@ -98,7 +101,8 @@ describe.skipIf(!url || !key)("Reservas concurrentes (Supabase local)", () => {
 
     const results = await Promise.all(
       distinct.map((slot, i) =>
-        newClient().rpc("create_public_booking", {
+        newClient().rpc("create_booking_with_ticket", {
+          p_ticket: testTicket(),
           p_slug: SLUG,
           p_service_id: serviceId,
           p_starts_at: slot.starts_at,
@@ -117,7 +121,8 @@ describe.skipIf(!url || !key)("Reservas concurrentes (Supabase local)", () => {
   it("Tras la reserva, la hora deja de aparecer como disponible", async () => {
     const client = newClient();
     const [slot] = await findFreeSlots(client, serviceId, 1);
-    const { data, error } = await client.rpc("create_public_booking", {
+    const { data, error } = await client.rpc("create_booking_with_ticket", {
+          p_ticket: testTicket(),
       p_slug: SLUG,
       p_service_id: serviceId,
       p_starts_at: slot.starts_at,

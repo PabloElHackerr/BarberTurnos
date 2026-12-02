@@ -9,6 +9,8 @@ import type { PublicBarbershop } from "@/features/booking/types";
 import { normalizePhone } from "@/lib/phone";
 import { createPublicClient } from "@/lib/supabase/public";
 
+import { testTicket } from "./helpers";
+
 const hasEnv = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 const SLUG = "barberia-el-estilo";
 const tokens: string[] = [];
@@ -69,7 +71,7 @@ describe.skipIf(!hasEnv)("Servicio de reservas públicas (Supabase local)", () =
       serviceId,
       startsAt: slot.startsAt,
       customer: { fullName: "Prueba Integración", phone: phone(1), email: "Prueba@Correo.com" },
-    });
+    }, testTicket());
     expect(created.ok).toBe(true);
     if (!created.ok) return;
     tokens.push(created.data.cancel_token);
@@ -94,14 +96,14 @@ describe.skipIf(!hasEnv)("Servicio de reservas públicas (Supabase local)", () =
       serviceId,
       startsAt: slot.startsAt,
       customer: { fullName: "Cliente Uno", phone: phone(2) },
-    });
+    }, testTicket());
     if (first.ok) tokens.push(first.data.cancel_token);
     const second = await service.createBooking(client, {
       slug: SLUG,
       serviceId,
       startsAt: slot.startsAt,
       customer: { fullName: "Cliente Dos", phone: phone(3) },
-    });
+    }, testTicket());
     expect(first.ok).toBe(true);
     expect(second).toEqual({
       ok: false,
@@ -116,7 +118,7 @@ describe.skipIf(!hasEnv)("Servicio de reservas públicas (Supabase local)", () =
       serviceId,
       startsAt: new Date().toISOString(),
       customer: { fullName: "X", phone: "123" },
-    });
+    }, testTicket());
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.code).toBe("validation_error");
   });
@@ -128,7 +130,7 @@ describe.skipIf(!hasEnv)("Servicio de reservas públicas (Supabase local)", () =
       serviceId,
       startsAt: slot.startsAt,
       customer: { fullName: "Cliente Cancela", phone: phone(4) },
-    });
+    }, testTicket());
     expect(created.ok).toBe(true);
     if (!created.ok) return;
 

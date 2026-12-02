@@ -322,6 +322,15 @@ select throws_ok(
 -- -----------------------------------------------------------------------------
 -- 10. El rol público (anon) puede consultar y reservar por la API
 -- -----------------------------------------------------------------------------
+-- Ticket firmado con un secreto propio de la prueba (se revierte al final).
+delete from vault.secrets where name = 'booking_ticket_secret';
+select vault.create_secret(repeat('a', 64), 'booking_ticket_secret');
+create function pg_temp.ticket() returns text language sql volatile as $$
+  with p as (select 'v1.test-shop.' || floor(extract(epoch from now()))::bigint || '.' ||
+                    encode(gen_random_bytes(16), 'hex') || '.' || repeat('0', 64) as body)
+  select body || '.' || encode(hmac(body, repeat('a', 64), 'sha256'), 'hex') from p;
+$$;
+
 set local role anon;
 
 select is(
@@ -331,9 +340,9 @@ select is(
   19, 'anon consulta disponibilidad: 19 horas en la tarde del sábado, cada una con los 2 barberos libres');
 
 select lives_ok(
-  $$select public.create_public_booking('test-shop', 'a0000000-0000-4000-8000-000000000021',
+  $$select public.create_booking_with_ticket(pg_temp.ticket(), 'test-shop', 'a0000000-0000-4000-8000-000000000021',
       pg_temp.ts(5, '14:00'), 'Cliente Anónimo', '+573005556677')$$,
-  'anon crea una reserva válida');
+  'anon crea una reserva válida (con ticket)');
 
 reset role;
 

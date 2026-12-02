@@ -7,6 +7,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { testTicket } from "./helpers";
+
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const SLUG = "barberia-el-estilo";
@@ -87,7 +89,8 @@ describe.skipIf(!url || !key)("Panel administrativo (Supabase local)", () => {
     // Un cliente reserva por la página pública…
     const { slots } = await freeSlots(admin, serviceId, 3);
     const customerPhone = phone();
-    const booked = await anonClient().rpc("create_public_booking", {
+    const booked = await anonClient().rpc("create_booking_with_ticket", {
+          p_ticket: testTicket(),
       p_slug: SLUG,
       p_service_id: serviceId,
       p_starts_at: slots[0].starts_at,
@@ -115,7 +118,8 @@ describe.skipIf(!url || !key)("Panel administrativo (Supabase local)", () => {
     const { slots } = await freeSlots(admin, serviceId, 3);
     const target = slots[0].starts_at;
     const publics = Array.from({ length: 8 }, () =>
-      anonClient().rpc("create_public_booking", {
+      anonClient().rpc("create_booking_with_ticket", {
+          p_ticket: testTicket(),
         p_slug: SLUG,
         p_service_id: serviceId,
         p_starts_at: target,
