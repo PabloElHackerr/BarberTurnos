@@ -340,7 +340,7 @@ select is(
   19, 'anon consulta disponibilidad: 19 horas en la tarde del sábado, cada una con los 2 barberos libres');
 
 select lives_ok(
-  $$select public.create_booking_with_ticket(pg_temp.ticket(), 'test-shop', 'a0000000-0000-4000-8000-000000000021',
+  $$select public.create_booking_with_ticket(pg_temp.ticket(), public.get_privacy_notice() ->> 'version', 'test-shop', 'a0000000-0000-4000-8000-000000000021',
       pg_temp.ts(5, '14:00'), 'Cliente Anónimo', '+573005556677')$$,
   'anon crea una reserva válida (con ticket)');
 

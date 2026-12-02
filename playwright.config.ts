@@ -12,6 +12,7 @@ const baseURL = `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: "tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",
+  globalTeardown: "./tests/e2e/global-teardown.ts",
   workers: 1,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,

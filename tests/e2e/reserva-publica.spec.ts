@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { SLUG, chooseSlot, confirmBooking, fillDetails, goToReview, sql, uniquePhone } from "./helpers";
+import { SLUG, chooseSlot, confirmBooking, fillDetails, goToReview, sql, submitDetails, uniquePhone } from "./helpers";
 
 test("reservar, abrir Mi cita por el enlace privado y cancelar", async ({ page }) => {
   const urls: string[] = [];
@@ -40,6 +40,10 @@ test("si otra persona gana el horario, avisa y permite elegir otro con los mismo
 
   await page.getByRole("button", { name: /[ap]\.\s?m\./ }).first().click();
   await expect(page.getByLabel("Nombre completo")).toHaveValue("Cliente Lento");
+  // La autorización nunca viene marcada, ni al volver a este paso.
+  const consent = page.getByRole("checkbox", { name: /Autorizo/ });
+  await expect(consent).not.toBeChecked();
+  await consent.check();
   await goToReview(page);
   await confirmBooking(page);
 });
@@ -51,7 +55,7 @@ test.describe("captcha rechazado por Cloudflare", () => {
     const phone = uniquePhone();
     const { time } = await chooseSlot(page);
     await fillDetails(page, "Bot Rechazado", phone);
-    await page.getByRole("button", { name: "Revisar reserva" }).click();
+    await submitDetails(page);
     await expect(page.getByText(/No pudimos comprobar que eres una persona/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Tus datos" })).toBeVisible();
 
@@ -88,4 +92,32 @@ test("superado el límite por conexión, explica que intente más tarde", async 
   } finally {
     sql(`update barbershops set max_bookings_per_ip_hour = 1000 where slug = '${SLUG}'`);
   }
+});
+
+test("sin autorizar el tratamiento de datos no se puede reservar; al aceptar queda registrado", async ({ page, context }) => {
+  await chooseSlot(page);
+  const consent = page.getByRole("checkbox", { name: /Autorizo a Barbería El Estilo/ });
+  await expect(consent).not.toBeChecked();
+
+  const phone = await fillDetails(page, "Cliente Autoriza");
+  await consent.uncheck();
+  await submitDetails(page);
+  await expect(page.getByText("Para reservar debes autorizar el tratamiento de tus datos")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tus datos" })).toBeVisible();
+
+  const [policy] = await Promise.all([
+    context.waitForEvent("page"),
+    page.getByRole("link", { name: /política de tratamiento/ }).click(),
+  ]);
+  await expect(policy.getByRole("heading", { name: "Tus derechos" })).toBeVisible();
+  await expect(policy.getByText("{{")).toHaveCount(0);
+  await policy.close();
+
+  await consent.check();
+  await goToReview(page);
+  await confirmBooking(page);
+  expect(
+    sql(`select c.notice_version || ' ' || (c.accepted_at > now() - interval '1 minute')
+         from customer_consents c join customers u on u.id = c.customer_id where u.phone_e164 = '+57${phone}'`),
+  ).toBe("2026-12-02 true");
 });

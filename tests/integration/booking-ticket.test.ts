@@ -7,7 +7,7 @@ import { beforeAll, afterEach, describe, expect, it } from "vitest";
 
 import { signBookingTicket } from "@/features/booking/ticket";
 
-import { SLUG, testTicket } from "./helpers";
+import { CONSENT_VERSION, SLUG, testTicket } from "./helpers";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -41,6 +41,7 @@ describe.skipIf(!url || !key)("Ticket de reserva (Supabase local)", () => {
   async function book(ticket: string | null, startsAt: string, client = anon()) {
     const r = await client.rpc("create_booking_with_ticket", {
       p_ticket: ticket,
+      p_consent_version: CONSENT_VERSION,
       p_slug: SLUG,
       p_service_id: serviceId,
       p_starts_at: startsAt,

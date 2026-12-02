@@ -7,6 +7,7 @@ import { BarbershopHeader, OpeningHours } from "@/features/booking/components/ba
 import { BookingFlow } from "@/features/booking/components/booking-flow";
 import { slugSchema } from "@/features/booking/schemas";
 import { fetchPublicBarbershop } from "@/features/booking/service";
+import { fetchPrivacyNotice, fillNotice } from "@/features/privacy/notice";
 import { createPublicClient } from "@/lib/supabase/public";
 
 // Una sola consulta por petición aunque la usen metadata y página.
@@ -29,6 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/reservar/[slug]">
 export default async function BookingPage({ params }: PageProps<"/reservar/[slug]">) {
   const shop = await getShop((await params).slug);
   if (!shop) notFound();
+  const notice = await fetchPrivacyNotice(createPublicClient());
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-10 sm:px-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-14 lg:pt-14">
@@ -43,7 +45,10 @@ export default async function BookingPage({ params }: PageProps<"/reservar/[slug
 
       <div className="flex flex-col gap-8 lg:rounded-2xl lg:border lg:bg-card/40 lg:p-8">
         <BarberStripe className="-mt-8 mb-0 hidden rounded-t-2xl lg:-mx-8 lg:block lg:w-auto" />
-        <BookingFlow shop={shop} />
+        <BookingFlow
+          shop={shop}
+          consent={{ version: notice.version, text: fillNotice(notice.checkbox_text, shop) }}
+        />
         <div className="border-t pt-5 lg:hidden">
           <OpeningHours shop={shop} />
         </div>

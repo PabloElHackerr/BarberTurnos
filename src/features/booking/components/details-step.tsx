@@ -11,29 +11,32 @@ import { Input } from "@/components/ui/input";
 import { TurnstileWidget } from "@/features/captcha/turnstile-widget";
 
 import { BOOKING_CAPTCHA_ACTION } from "../captcha-action";
-import { customerDetailsSchema, type CustomerDetails, type CustomerDetailsInput } from "../schemas";
+import { bookingFormSchema, type BookingForm, type BookingFormInput, type CustomerDetails } from "../schemas";
 
 type Props = {
   defaultValues: CustomerDetails | null;
+  consentText: string;
+  privacyHref: string;
   isChecking: boolean;
   serverError: string | null;
   onSubmit: (values: CustomerDetails, captchaToken: string) => Promise<void>;
 };
 
 /** Nombre, celular y correo opcional. Sin cuentas ni contraseñas. */
-export function DetailsStep({ defaultValues, isChecking, serverError, onSubmit }: Props) {
-  const form = useForm<CustomerDetailsInput, unknown, CustomerDetails>({
-    resolver: zodResolver(customerDetailsSchema),
-    defaultValues: defaultValues ?? { fullName: "", phone: "", email: "" },
+export function DetailsStep({ defaultValues, consentText, privacyHref, isChecking, serverError, onSubmit }: Props) {
+  const form = useForm<BookingFormInput, unknown, BookingForm>({
+    resolver: zodResolver(bookingFormSchema),
+    // La autorización nunca viene marcada, ni siquiera al volver a este paso.
+    defaultValues: { fullName: "", phone: "", email: "", ...defaultValues, consent: false },
     mode: "onTouched",
   });
   const { errors } = form.formState;
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaRound, setCaptchaRound] = useState(0);
 
-  async function submit(values: CustomerDetails) {
+  async function submit({ fullName, phone, email }: BookingForm) {
     if (!captchaToken) return;
-    await onSubmit(values, captchaToken);
+    await onSubmit({ fullName, phone, email }, captchaToken);
     // Si seguimos en este paso hubo un error y el token ya se gastó: pedir otro.
     setCaptchaRound((n) => n + 1);
   }
@@ -92,6 +95,29 @@ export function DetailsStep({ defaultValues, isChecking, serverError, onSubmit }
           <FieldError>{errors.email?.message}</FieldError>
         </Field>
       </FieldGroup>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="consent" className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
+          <input
+            id="consent"
+            type="checkbox"
+            className="mt-0.5 size-5 shrink-0 accent-primary"
+            aria-invalid={!!errors.consent}
+            aria-describedby={errors.consent ? "consent-error" : undefined}
+            {...form.register("consent")}
+          />
+          <span>{consentText}</span>
+        </label>
+        <a
+          href={privacyHref}
+          target="_blank"
+          rel="noopener"
+          className="self-start pl-8 text-sm text-primary underline underline-offset-4"
+        >
+          Leer la política de tratamiento de datos
+        </a>
+        <FieldError id="consent-error">{errors.consent?.message}</FieldError>
+      </div>
 
       <TurnstileWidget key={captchaRound} action={BOOKING_CAPTCHA_ACTION} onToken={setCaptchaToken} />
 

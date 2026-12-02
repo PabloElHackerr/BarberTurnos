@@ -140,6 +140,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
           key={`${detail.customer.id}-${detail.customer.full_name}-${detail.customer.notes}-${detail.customer.email}`}
           customer={detail.customer}
           bookings={detail.bookings}
+          consent={detail.consent}
           timeZone={tz}
           currency={ctx.shop.currency}
         />

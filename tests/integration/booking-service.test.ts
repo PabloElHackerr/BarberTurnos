@@ -2,14 +2,17 @@
  * Integración del flujo público (src/features/booking/service.ts) contra
  * Supabase local: el mismo código que ejecutan las Server Actions.
  */
+import { readFileSync } from "node:fs";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import * as service from "@/features/booking/service";
 import type { PublicBarbershop } from "@/features/booking/types";
+import { fetchPrivacyNotice } from "@/features/privacy/notice";
 import { normalizePhone } from "@/lib/phone";
 import { createPublicClient } from "@/lib/supabase/public";
 
-import { testTicket } from "./helpers";
+import { CONSENT_VERSION, testTicket } from "./helpers";
 
 const hasEnv = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 const SLUG = "barberia-el-estilo";
@@ -71,6 +74,7 @@ describe.skipIf(!hasEnv)("Servicio de reservas públicas (Supabase local)", () =
       serviceId,
       startsAt: slot.startsAt,
       customer: { fullName: "Prueba Integración", phone: phone(1), email: "Prueba@Correo.com" },
+      consentVersion: CONSENT_VERSION,
     }, testTicket());
     expect(created.ok).toBe(true);
     if (!created.ok) return;
@@ -96,6 +100,7 @@ describe.skipIf(!hasEnv)("Servicio de reservas públicas (Supabase local)", () =
       serviceId,
       startsAt: slot.startsAt,
       customer: { fullName: "Cliente Uno", phone: phone(2) },
+      consentVersion: CONSENT_VERSION,
     }, testTicket());
     if (first.ok) tokens.push(first.data.cancel_token);
     const second = await service.createBooking(client, {
@@ -103,6 +108,7 @@ describe.skipIf(!hasEnv)("Servicio de reservas públicas (Supabase local)", () =
       serviceId,
       startsAt: slot.startsAt,
       customer: { fullName: "Cliente Dos", phone: phone(3) },
+      consentVersion: CONSENT_VERSION,
     }, testTicket());
     expect(first.ok).toBe(true);
     expect(second).toEqual({
@@ -112,12 +118,31 @@ describe.skipIf(!hasEnv)("Servicio de reservas públicas (Supabase local)", () =
     });
   });
 
+  it("el texto de autorización vigente es el documentado para revisión legal", async () => {
+    const notice = await fetchPrivacyNotice(client);
+    expect(notice.version).toBe(CONSENT_VERSION);
+    const doc = readFileSync("docs/legal/autorizacion-datos.md", "utf8");
+    expect(doc).toContain(notice.version);
+    expect(doc).toContain(notice.checkbox_text);
+    expect(doc).toContain(notice.body);
+  });
+
+  it("sin la versión vigente de la autorización no se reserva", async () => {
+    const { slot } = await firstFreeSlot();
+    const input = { slug: SLUG, serviceId, startsAt: slot.startsAt, customer: { fullName: "Sin Permiso", phone: phone(5) } };
+    const missing = await service.createBooking(client, { ...input, consentVersion: "" }, testTicket());
+    expect(missing.ok ? "ok" : missing.code).toBe("validation_error");
+    const old = await service.createBooking(client, { ...input, consentVersion: "2020-01-01" }, testTicket());
+    expect(old.ok ? "ok" : old.code).toBe("consent_outdated");
+  });
+
   it("rechaza datos inválidos antes de llegar a la base", async () => {
     const r = await service.createBooking(client, {
       slug: SLUG,
       serviceId,
       startsAt: new Date().toISOString(),
       customer: { fullName: "X", phone: "123" },
+      consentVersion: CONSENT_VERSION,
     }, testTicket());
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.code).toBe("validation_error");
@@ -130,6 +155,7 @@ describe.skipIf(!hasEnv)("Servicio de reservas públicas (Supabase local)", () =
       serviceId,
       startsAt: slot.startsAt,
       customer: { fullName: "Cliente Cancela", phone: phone(4) },
+      consentVersion: CONSENT_VERSION,
     }, testTicket());
     expect(created.ok).toBe(true);
     if (!created.ok) return;

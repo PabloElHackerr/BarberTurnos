@@ -68,12 +68,13 @@ export async function createBooking(
   const parsed = createBookingSchema.safeParse(input);
   if (!parsed.success) return bookingError("validation_error");
 
-  const { slug, serviceId, startsAt, customer } = parsed.data;
+  const { slug, serviceId, startsAt, customer, consentVersion } = parsed.data;
   const phone = normalizePhone(customer.phone);
   if (!phone) return bookingError("invalid_phone");
 
   const { data, error } = await client.rpc("create_booking_with_ticket", {
     p_ticket: ticket,
+    p_consent_version: consentVersion,
     p_slug: slug,
     p_service_id: serviceId,
     p_starts_at: new Date(startsAt).toISOString(),

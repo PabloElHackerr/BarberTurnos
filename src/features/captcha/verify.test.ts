@@ -37,6 +37,19 @@ describe("verifyTurnstile", () => {
     expect(await verifyTurnstile(params, reply({ success: false, "error-codes": ["invalid-input-secret"] }))).toBe("unavailable");
   });
 
+  it("reintenta una vez un corte pasajero, con la misma clave de idempotencia", async () => {
+    const flaky = reply({ success: true, action: "reserva" });
+    flaky.mockRejectedValueOnce(new TypeError("fetch failed"));
+    expect(await verifyTurnstile(params, flaky)).toBe("ok");
+    const keys = flaky.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).idempotency_key);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
+
+    const down = vi.fn<typeof fetch>(async () => Promise.reject(new TypeError("fetch failed")));
+    expect(await verifyTurnstile(params, down)).toBe("unavailable");
+    expect(down).toHaveBeenCalledTimes(2);
+  });
+
   it("nunca registra el secreto ni el token", async () => {
     await verifyTurnstile({ ...params, secret: "SECRETO", token: "TOKEN" }, reply({ success: false, "error-codes": ["internal-error"] }));
     const logged = JSON.stringify(vi.mocked(console.error).mock.calls);

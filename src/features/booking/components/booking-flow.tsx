@@ -20,9 +20,15 @@ const previousStep: Partial<Record<BookingStep, BookingStep>> = {
   review: "details",
 };
 
+type Props = {
+  shop: PublicBarbershop;
+  /** Autorización de datos vigente, ya con el nombre de la barbería. */
+  consent: { version: string; text: string };
+};
+
 /** Flujo de reserva en 4 pasos: servicio → fecha y hora → datos → confirmar. */
-export function BookingFlow({ shop }: { shop: PublicBarbershop }) {
-  const flow = useBookingFlow(shop);
+export function BookingFlow({ shop, consent }: Props) {
+  const flow = useBookingFlow(shop, consent.version);
   const index = bookingSteps.findIndex((s) => s.id === flow.step);
   const current = bookingSteps[index];
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -116,6 +122,8 @@ export function BookingFlow({ shop }: { shop: PublicBarbershop }) {
         {flow.step === "datetime" && <DateTimeStep shop={shop} flow={flow} />}
         {flow.step === "details" && (
           <DetailsStep
+            consentText={consent.text}
+            privacyHref={`/reservar/${shop.slug}/privacidad`}
             defaultValues={flow.customer}
             isChecking={flow.isChecking}
             serverError={flow.submitError?.message ?? null}

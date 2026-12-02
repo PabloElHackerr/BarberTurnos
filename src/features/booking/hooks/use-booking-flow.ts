@@ -48,7 +48,7 @@ type Loadable<T> = { status: "idle" | "loading" | "ready" | "error"; data: T; er
  * nada se simula. Las respuestas que llegan tarde (de una selección anterior)
  * se descartan con un contador por recurso.
  */
-export function useBookingFlow(shop: PublicBarbershop) {
+export function useBookingFlow(shop: PublicBarbershop, consentVersion: string) {
   const router = useRouter();
   const [step, setStep] = useState<BookingStep>("service");
   const [service, setService] = useState<PublicService | null>(null);
@@ -186,7 +186,7 @@ export function useBookingFlow(shop: PublicBarbershop) {
     setSubmitError(null);
     const result = await safely(
       createBookingAction(
-        { slug: shop.slug, serviceId: service.id, startsAt: slot.startsAt, customer },
+        { slug: shop.slug, serviceId: service.id, startsAt: slot.startsAt, customer, consentVersion },
         ticket.current,
       ),
     );
@@ -205,7 +205,7 @@ export function useBookingFlow(shop: PublicBarbershop) {
     } else {
       setSubmitError(result);
     }
-  }, [service, slot, customer, isSubmitting, shop.slug, router, handleSlotLost]);
+  }, [service, slot, customer, isSubmitting, shop.slug, consentVersion, router, handleSlotLost]);
 
   const goTo = useCallback((target: BookingStep) => {
     setSubmitError(null);

@@ -16,11 +16,11 @@ import { formatCurrency, formatInTimeZone, formatTime } from "@/lib/format";
 import { formatPhone, whatsappLink } from "@/lib/phone";
 
 import { updateCustomerAction } from "../actions";
-import type { CustomerBooking, CustomerRow } from "../queries";
+import type { CustomerBooking, CustomerConsent, CustomerRow } from "../queries";
 
-type Props = { customer: CustomerRow; bookings: CustomerBooking[]; timeZone: string; currency: string };
+type Props = { customer: CustomerRow; bookings: CustomerBooking[]; consent: CustomerConsent | null; timeZone: string; currency: string };
 
-export function CustomerSheet({ customer, bookings, timeZone, currency }: Props) {
+export function CustomerSheet({ customer, bookings, consent, timeZone, currency }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -129,6 +129,15 @@ export function CustomerSheet({ customer, bookings, timeZone, currency }: Props)
             )}
           </section>
 
+          <section aria-labelledby="consent-heading" className="flex flex-col gap-1 text-sm">
+            <h3 id="consent-heading" className="font-medium">Autorización de datos personales</h3>
+            <p className="text-muted-foreground">
+              {consent
+                ? `Aceptada en línea el ${formatInTimeZone(consent.accepted_at, "d 'de' MMMM 'de' yyyy", timeZone)}, ${formatTime(consent.accepted_at, timeZone)} (versión ${consent.notice_version}).`
+                : "Sin autorización en línea. Si lo registraste tú, pídele su autorización."}
+            </p>
+          </section>
+
           <form onSubmit={save} className="flex flex-col gap-4">
             <h3 className="text-sm font-medium">Datos del cliente</h3>
             <FieldGroup>
@@ -141,7 +150,7 @@ export function CustomerSheet({ customer, bookings, timeZone, currency }: Props)
                 <Input id="cu-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
               </Field>
               <Field>
-                <FieldLabel htmlFor="cu-notes">Notas (preferencias, alergias…)</FieldLabel>
+                <FieldLabel htmlFor="cu-notes">Notas (estilo y preferencias de corte)</FieldLabel>
                 <Textarea id="cu-notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} maxLength={2000} rows={3} />
               </Field>
             </FieldGroup>

@@ -36,7 +36,7 @@ $$;
 
 create function pg_temp.book(p_ticket text, p_time time, p_slug text default 'ticket-shop')
 returns jsonb language sql volatile as $$
-  select public.create_booking_with_ticket(p_ticket, p_slug, 'd0000000-0000-4000-8000-000000000021',
+  select public.create_booking_with_ticket(p_ticket, public.get_privacy_notice() ->> 'version', p_slug, 'd0000000-0000-4000-8000-000000000021',
     (current_date + 3 + p_time) at time zone 'America/Bogota', 'Cliente Ticket',
     '+57300' || (floor(random() * 8999999) + 1000000)::int::text);
 $$;
@@ -97,8 +97,8 @@ select throws_ok($$update barbershops set max_bookings_per_ip_hour = 0 where slu
   '23514', null, 'El límite no puede ser 0');
 select ok(not has_function_privilege('anon', 'private.enforce_ip_rate_limit(text, public.barbershops)', 'execute'),
   'El control del límite no es ejecutable desde fuera');
-select ok(has_function_privilege('anon', 'public.create_booking_with_ticket(text, text, uuid, timestamptz, text, text, text, text, uuid)', 'execute')
-  and not has_function_privilege('authenticated', 'public.create_booking_with_ticket(text, text, uuid, timestamptz, text, text, text, text, uuid)', 'execute'),
+select ok(has_function_privilege('anon', 'public.create_booking_with_ticket(text, text, text, uuid, timestamptz, text, text, text, text, uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.create_booking_with_ticket(text, text, text, uuid, timestamptz, text, text, text, text, uuid)', 'execute'),
   'Solo anon reserva con ticket');
 delete from private.used_booking_tickets
 where barbershop_id = 'd0000000-0000-4000-8000-000000000001' and ticket_id not in (repeat('c', 32), repeat('d', 32));

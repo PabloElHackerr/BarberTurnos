@@ -59,9 +59,11 @@ export type CustomerBooking = {
   price: number;
 };
 
+export type CustomerConsent = { notice_version: string; accepted_at: string };
+
 export async function getCustomer(ctx: AdminContext, id: string) {
   const supabase = await createClient();
-  const [{ data: customer, error }, { data: bookings }] = await Promise.all([
+  const [{ data: customer, error }, { data: bookings }, { data: consent }] = await Promise.all([
     supabase.from("customer_overview").select("*").eq("barbershop_id", ctx.shop.id).eq("id", id).maybeSingle(),
     supabase
       .from("bookings")
@@ -70,8 +72,16 @@ export async function getCustomer(ctx: AdminContext, id: string) {
       .eq("customer_id", id)
       .order("starts_at", { ascending: false })
       .limit(100),
+    supabase
+      .from("customer_consents")
+      .select("notice_version, accepted_at")
+      .eq("barbershop_id", ctx.shop.id)
+      .eq("customer_id", id)
+      .order("accepted_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   if (error) throw new Error(error.message);
   if (!customer) return null;
-  return { customer: customer as CustomerRow, bookings: (bookings ?? []) as CustomerBooking[] };
+  return { customer: customer as CustomerRow, bookings: (bookings ?? []) as CustomerBooking[], consent };
 }

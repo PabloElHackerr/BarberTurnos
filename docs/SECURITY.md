@@ -6,25 +6,37 @@ Cómo se protegen los datos y qué falta antes de salir a producción.
 
 | Pendiente | Por qué es obligatorio | Estado |
 |---|---|---|
-| **Cloudflare Turnstile** en la reserva pública | Sin verificación anti-bots, un script puede llenar la agenda con reservas falsas usando números distintos. El límite por celular (`max_active_bookings_per_phone`) no lo impide. | ❌ Pendiente |
-| Límite de peticiones por IP (rate limiting) | Complementa a Turnstile frente a ataques de volumen sobre la reserva y la consulta de disponibilidad. | ❌ Pendiente |
+| **Claves reales de Turnstile** | El captcha ya es obligatorio, pero en local y CI usa las claves de prueba, que aprueban a cualquiera. La app las rechaza en producción. | ❌ Fase 8 |
+| **Secreto de tickets en la nube** | Crear `booking_ticket_secret` en Supabase Vault y `BOOKING_TICKET_SECRET` en Vercel con el mismo valor. | ❌ Fase 8 |
+| Límite general de peticiones (firewall de Vercel) | El límite por IP de la base cuenta reservas, no consultas de disponibilidad. | ❌ Fase 8 |
+| **Revisión legal** de la autorización de datos | El texto es un borrador: [legal/autorizacion-datos.md](legal/autorizacion-datos.md). | ❌ Pendiente |
 | Usuarios reales del panel | El usuario `admin@barberia.local` del seed es solo local. En la nube el alta se hace desde el panel de Supabase. `seed.sql` nunca se aplica en producción. | ❌ Fase 8 |
 | Contraseñas seguras y recuperación | Configurar en Supabase Auth: longitud mínima, plantilla de recuperación y SMTP propio. | ❌ Fase 8 |
 
-### Plan de integración de Cloudflare Turnstile
+## Reserva pública: captcha, ticket y límite por conexión
 
-1. Crear un widget en Cloudflare → Turnstile (modo *Managed*) con los dominios de producción.
-2. Variables de entorno:
-   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: pública; va al navegador.
-   - `TURNSTILE_SECRET_KEY`: secreta. **Solo en el servidor**: en Vercel, sin el prefijo `NEXT_PUBLIC_`, y nunca en el repositorio ni en el chat.
-3. En el paso de datos de la reserva (`details-step.tsx`), mostrar el widget y enviar su token
-   junto con la reserva.
-4. En `createBookingAction` (servidor), **antes** de llamar a `create_public_booking`, validar el
-   token con `https://challenges.cloudflare.com/turnstile/v0/siteverify`, enviando la clave
-   secreta y la IP del cliente. Si falla, se rechaza la reserva sin tocar la base de datos.
-5. Agregar el error `captcha_failed` a `bookingErrorMessages` y una prueba de integración con las
-   claves de prueba oficiales de Cloudflare (una siempre aprueba y otra siempre falla).
-6. Ajustar la cabecera Content-Security-Policy para permitir `challenges.cloudflare.com`.
+`create_public_booking` ya no es ejecutable por `anon` ni `authenticated`. El único camino público es
+`create_booking_with_ticket`:
+
+1. El navegador resuelve Turnstile en "Tus datos".
+2. El servidor valida el token con Cloudflare. Si falla o no responde (4 s y un reintento con
+   `idempotency_key`), se rechaza: **nunca se deja pasar sin captcha**.
+3. El servidor firma un ticket HMAC-SHA256 ligado a la barbería y a un hash de la IP. Vale 10 minutos.
+4. La base verifica la firma con el secreto de **Supabase Vault**, marca el ticket como usado, exige
+   la autorización de datos vigente, aplica el límite por conexión y llama a la función de siempre.
+   Todo ocurre en una transacción: si la hora estaba ocupada, el ticket no se gasta.
+
+| Aspecto | Decisión |
+|---|---|
+| Filtración del secreto de tickets | Permite saltarse el captcha y el límite por IP. No da acceso a ningún dato. No se usa `service_role`. |
+| Secreto ausente en Vault | Se rechaza toda reserva pública (`tickets_not_configured`). |
+| Token de Turnstile repetido | Cloudflare puede aprobar dos usos casi simultáneos. El id del ticket se deriva del token: solo sale una reserva. |
+| IP | Solo se confía en `x-vercel-forwarded-for`. Se guarda un HMAC, nunca la IP, y se borra pasadas 2 horas cuando entra la siguiente reserva. IPv6 se agrupa por /64. |
+| Límite | 10 reservas por hora y conexión en cada barbería, ajustable en Configuración. Las manuales no tienen límite. |
+| Rotar el secreto | Cambiarlo en Vault y en Vercel, y volver a desplegar. Entre ambos pasos las reservas públicas se rechazan. |
+
+Crear el secreto en la nube (Fase 8): `openssl rand -hex 32`, y guardarlo en Supabase → Vault con el
+nombre `booking_ticket_secret` y en Vercel. Nunca en el chat ni en el repositorio.
 
 ## Enlaces privados "Mi cita" (revisión de la Fase 5)
 
@@ -74,5 +86,8 @@ dan exactamente 1 reserva creada y 11 rechazos `slot_unavailable`.
 - `supabase/tests/03_admin_panel.test.sql`: funciones del panel (roles, aislamiento, atomicidad).
 - `tests/integration/admin-panel.test.ts`: con sesión real; datos personales, enlaces, permisos
   por columna y concurrencia mixta.
+- `supabase/tests/04_booking_tickets.test.sql` y `tests/integration/booking-ticket.test.ts`: ataques
+  directos a la API, ticket alterado, caducado, reutilizado o de otra barbería, y límite por IP.
+- `supabase/tests/05_data_consent.test.sql`: autorización obligatoria, inmutable y aislada.
 - `src/config/links.test.ts`: el token nunca va en la ruta ni en la consulta de la URL.
 - `src/features/auth/redirect.test.ts`: el login no permite redirecciones abiertas.

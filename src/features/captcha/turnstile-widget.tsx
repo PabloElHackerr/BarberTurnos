@@ -107,7 +107,7 @@ export function TurnstileWidget({ action, onToken }: Props) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div ref={container} className="min-h-[65px]" />
+      <div ref={container} className="min-h-[72px]" />
       {failed && (
         <div role="alert" className="flex flex-col items-start gap-2 text-sm text-destructive">
           <p>No pudimos cargar la verificación de seguridad. Revisa tu conexión e inténtalo de nuevo.</p>

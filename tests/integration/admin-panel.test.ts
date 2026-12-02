@@ -7,7 +7,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { testTicket } from "./helpers";
+import { CONSENT_VERSION, testTicket } from "./helpers";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -91,6 +91,7 @@ describe.skipIf(!url || !key)("Panel administrativo (Supabase local)", () => {
     const customerPhone = phone();
     const booked = await anonClient().rpc("create_booking_with_ticket", {
           p_ticket: testTicket(),
+          p_consent_version: CONSENT_VERSION,
       p_slug: SLUG,
       p_service_id: serviceId,
       p_starts_at: slots[0].starts_at,
@@ -120,6 +121,7 @@ describe.skipIf(!url || !key)("Panel administrativo (Supabase local)", () => {
     const publics = Array.from({ length: 8 }, () =>
       anonClient().rpc("create_booking_with_ticket", {
           p_ticket: testTicket(),
+          p_consent_version: CONSENT_VERSION,
         p_slug: SLUG,
         p_service_id: serviceId,
         p_starts_at: target,

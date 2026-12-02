@@ -33,6 +33,13 @@ export const customerDetailsSchema = z.object({
     .default(""),
 });
 
+/** Formulario público: datos + autorización expresa (casilla desmarcada al inicio). */
+export const bookingFormSchema = customerDetailsSchema.extend({
+  consent: z.boolean().refine((v) => v, "Para reservar debes autorizar el tratamiento de tus datos"),
+});
+export type BookingFormInput = z.input<typeof bookingFormSchema>;
+export type BookingForm = z.output<typeof bookingFormSchema>;
+
 export type CustomerDetailsInput = z.input<typeof customerDetailsSchema>;
 export type CustomerDetails = z.output<typeof customerDetailsSchema>;
 
@@ -41,6 +48,8 @@ export const createBookingSchema = z.object({
   serviceId: z.uuid(),
   startsAt: z.iso.datetime({ offset: true }),
   customer: customerDetailsSchema,
+  /** Versión del texto de autorización que aceptó el cliente. */
+  consentVersion: z.string().min(1).max(20),
 });
 
 export type CreateBookingInput = z.input<typeof createBookingSchema>;

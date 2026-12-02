@@ -27,12 +27,23 @@ export async function chooseSlot(page: Page, service: RegExp = /Corte tradiciona
 export async function fillDetails(page: Page, name: string, phone = uniquePhone()) {
   await page.getByLabel("Nombre completo").fill(name);
   await page.getByLabel("Celular o WhatsApp").fill(phone);
+  await page.getByRole("checkbox", { name: /Autorizo/ }).check();
   return phone;
 }
 
-/** El botón se habilita cuando Turnstile (claves de prueba) entrega su token. */
+/**
+ * El botón se habilita cuando Turnstile entrega su token. Se espera a verlo habilitado antes
+ * de pulsar: en la emulación táctil, un clic en el mismo milisegundo se pierde en el iframe
+ * de Cloudflare (medido: 48/48 correctos con esta espera; una persona no llega a ese instante).
+ */
+export async function submitDetails(page: Page) {
+  const button = page.getByRole("button", { name: "Revisar reserva" });
+  await expect(button).toBeEnabled();
+  await button.click();
+}
+
 export async function goToReview(page: Page) {
-  await page.getByRole("button", { name: "Revisar reserva" }).click();
+  await submitDetails(page);
   await expect(page.getByRole("heading", { name: "Revisa y confirma" })).toBeVisible();
 }
 
