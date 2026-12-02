@@ -1,12 +1,37 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
+import { buildCsp } from "@/lib/csp";
+import { publicEnv } from "@/lib/env";
 import { updateSession } from "@/lib/supabase/proxy";
 
+/** Rutas que usan sesión. La página pública de reservas no la necesita. */
+const SESSION_ROUTES = /^\/(admin|login|auth)(\/|$)/;
+
 export async function proxy(request: NextRequest) {
-  return updateSession(request);
+  const csp = buildCsp({
+    nonce: btoa(crypto.randomUUID()),
+    supabaseUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL,
+    dev: process.env.NODE_ENV === "development",
+    https: process.env.VERCEL_ENV === "production",
+  });
+  // CSP_REPORT_ONLY=1 avisa en la consola sin bloquear (para estrenar un dominio).
+  const header = process.env.CSP_REPORT_ONLY === "1" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
+
+  // Next lee el nonce de esta cabecera de la PETICIÓN y lo pone en sus scripts.
+  const next = () => {
+    const headers = new Headers(request.headers);
+    headers.delete("Content-Security-Policy");
+    headers.delete("Content-Security-Policy-Report-Only");
+    headers.set(header, csp);
+    return NextResponse.next({ request: { headers } });
+  };
+
+  const response = SESSION_ROUTES.test(request.nextUrl.pathname) ? await updateSession(request, next) : next();
+  response.headers.set(header, csp);
+  return response;
 }
 
 export const config = {
-  // Solo rutas que usan sesión. La página pública de reservas no la necesita.
-  matcher: ["/admin/:path*", "/login", "/auth/:path*"],
+  // Todo menos archivos estáticos.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

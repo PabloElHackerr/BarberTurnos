@@ -100,7 +100,7 @@ export function OpeningHours({ shop }: { shop: PublicBarbershop }) {
         {rows.map((row) => (
           <div key={row.days} className="contents">
             <dt className="text-muted-foreground">{row.days}</dt>
-            <dd className={row.hours === "Cerrado" ? "text-muted-foreground/70" : "text-foreground"}>{row.hours}</dd>
+            <dd className={row.hours === "Cerrado" ? "text-muted-foreground" : "text-foreground"}>{row.hours}</dd>
           </div>
         ))}
       </dl>

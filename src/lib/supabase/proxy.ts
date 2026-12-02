@@ -11,9 +11,10 @@ const LOGIN_PATH = "/login";
  * Refresca la sesión de Supabase en cada petición y hace una verificación
  * optimista de acceso a /admin. NO es la única barrera: los layouts del panel
  * verifican de nuevo la sesión y la base de datos aplica RLS.
+ * `next` crea la respuesta con las cabeceras vigentes (incluidas las cookies refrescadas).
  */
-export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+export async function updateSession(request: NextRequest, next: () => NextResponse) {
+  let response = next();
   const env = publicEnv();
 
   const supabase = createServerClient<Database>(
@@ -26,7 +27,7 @@ export async function updateSession(request: NextRequest) {
         },
         setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = next();
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );

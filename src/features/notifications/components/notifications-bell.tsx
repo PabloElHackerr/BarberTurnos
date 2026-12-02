@@ -69,10 +69,11 @@ export function NotificationsBell({ barbershopId, initial, initialUnread }: Prop
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={`Notificaciones (${unread} sin leer)`}>
-          <Bell />
+        <Button variant="ghost" size="icon" className="relative">
+          <Bell aria-hidden />
+          <span className="sr-only">Notificaciones ({unread} sin leer)</span>
           {unread > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground">
+            <span aria-hidden className="absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground">
               {unread > 9 ? "9+" : unread}
             </span>
           )}

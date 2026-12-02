@@ -187,7 +187,8 @@ export function CalendarView(props: Props) {
             : { left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay,listWeek" }
         }
         footerToolbar={isMobile ? { center: "dayGridMonth,timeGridWeek,timeGridDay,listWeek" } : undefined}
-        buttonText={{ today: "Hoy", month: "Mes", week: "Semana", day: "Día", list: "Lista" }}
+        buttonIcons={false}
+        buttonText={{ prev: "‹", next: "›", today: "Hoy", month: "Mes", week: "Semana", day: "Día", list: "Lista" }}
         timeZone="local"
         now={nowWall}
         nowIndicator

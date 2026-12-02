@@ -34,7 +34,7 @@
   text-transform: none;
   box-shadow: none !important;
 }
-.calendar-shell .fc .fc-button-active {
+.calendar-shell .fc .fc-button-primary.fc-button-active {
   color: var(--primary-foreground);
 }
 .calendar-shell .fc .fc-col-header-cell-cushion,
