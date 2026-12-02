@@ -15,7 +15,11 @@ export async function chooseSlot(page: Page, service: RegExp = /Corte tradiciona
   await page.goto(BOOKING_URL);
   await page.getByRole("button", { name: service }).first().click();
   await expect(page.getByRole("heading", { name: "Elige fecha y hora" })).toBeVisible();
-  await page.locator("[data-day] button:enabled").last().click();
+  const days = page.locator("[data-day] button:enabled");
+  await expect(page.locator("[data-day] button").first()).toBeVisible();
+  // A fin de mes puede no quedar ningún día libre en el mes visible.
+  await days.first().waitFor({ timeout: 3000 }).catch(() => page.getByRole("button", { name: /siguiente|next/i }).click());
+  await days.last().click();
   const slot = page.getByRole("button", { name: /[ap]\.\s?m\./ }).first();
   await expect(slot).toBeVisible();
   const time = (await slot.innerText()).trim();
@@ -102,4 +106,20 @@ export async function clearMailbox() {
 
 export async function countEmailsTo(address: string): Promise<number> {
   return (await (await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:${address}`)}`)).json()).messages.length;
+}
+
+/** Lunes de la semana n (2 = la subsiguiente) + días, en fecha de Bogotá: siempre futuro y laborable. */
+export function futureDay(week: number, offset = 0): string {
+  const today = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date())}T12:00:00Z`);
+  const toMonday = (8 - today.getUTCDay()) % 7 || 7;
+  return new Date(today.getTime() + (toMonday + (week - 1) * 7 + offset) * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Horas que ve el público ese día ("09:00"…): la misma función que usa la página de reservas. */
+export function publicTimes(date: string, service = "Corte tradicional"): string[] {
+  const rows = sql(`
+    select to_char(s.starts_at at time zone 'America/Bogota', 'HH24:MI')
+    from services v, lateral get_available_slots('${SLUG}', v.id, '${date}') s
+    where v.name = '${service}' order by 1`);
+  return rows ? rows.split("\n") : [];
 }
