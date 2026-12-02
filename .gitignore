@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Plantilla de variables (sin secretos)
+!.env.example
+
+# Supabase local
+supabase/.branches
+supabase/.temp

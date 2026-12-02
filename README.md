@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Turnos · Reservas para barberías
 
-## Getting Started
+Sistema de reservas y gestión de turnos para barberías. Usa Next.js 16, Supabase, Tailwind CSS 4 y shadcn/ui.
 
-First, run the development server:
+## Requisitos
+
+- Node.js 24 o superior
+- Docker Desktop con la integración WSL activada (para Supabase local)
+
+## Puesta en marcha (desarrollo local)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # luego completa los valores (ver abajo)
+npm run db:start               # levanta Supabase local en Docker (la primera vez tarda)
+npm run dev                    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run db:start` imprime las credenciales locales. Copia en `.env.local`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `API URL` → `NEXT_PUBLIC_SUPABASE_URL`
+- `Publishable key` (o `anon key`) → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Supabase Studio local: http://127.0.0.1:54323
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Compilación de producción |
+| `npm run lint` / `npm run typecheck` | ESLint y TypeScript |
+| `npm test` | Pruebas unitarias (Vitest) |
+| `npm run db:start` / `db:stop` | Inicia o detiene Supabase local |
+| `npm run db:reset` | Recrea la base local aplicando migraciones y seed |
+| `npm run db:test` | Pruebas de base de datos (pgTAP) |
+| `npm run db:types` | Regenera `src/types/database.ts` desde el esquema |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Estructura
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+supabase/            Migraciones SQL, seed y pruebas pgTAP
+src/app/             Rutas (páginas y layouts)
+src/features/        Lógica por módulo (booking, availability, appointments…)
+src/components/ui/   Componentes shadcn/ui
+src/lib/             Infraestructura (supabase, env, formatos, teléfonos)
+src/config/          Configuración global
+src/types/           Tipos (database.ts se genera automáticamente)
+src/proxy.ts         Refresco de sesión y protección optimista de /admin
+```
 
-## Deploy on Vercel
+## Seguridad
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- En el navegador solo se usa la clave **pública**. Los datos se protegen con Row Level Security.
+- La clave secreta (`service_role`) no se usa en esta versión y nunca debe llevar el prefijo `NEXT_PUBLIC_`.
+- Los archivos `.env*` están en `.gitignore`, excepto `.env.example`.
