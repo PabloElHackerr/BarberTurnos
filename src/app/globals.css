@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display);
   --color-status-pending: oklch(0.8 0.14 85);
   --color-status-confirmed: oklch(0.72 0.12 245);
   --color-status-completed: oklch(0.72 0.14 155);
@@ -138,3 +138,15 @@
     @apply font-sans;
   }
 }
+
+/* Franja de poste de barbero: elemento distintivo de la marca. */
+@utility barber-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--primary) 0 6px,
+    transparent 6px 12px,
+    oklch(0.32 0.006 75) 12px 18px,
+    transparent 18px 24px
+  );
+}
+

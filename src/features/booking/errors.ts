@@ -1,0 +1,39 @@
+import type { BookingErrorCode } from "./types";
+
+/** Mensajes para el cliente final. Nunca se muestran detalles técnicos. */
+export const bookingErrorMessages: Record<BookingErrorCode, string> = {
+  slot_unavailable:
+    "Ese horario acaba de ser reservado por otra persona. Por favor elige otro.",
+  too_soon: "Ese horario ya no se puede reservar porque está muy próximo. Elige uno más tarde.",
+  outside_booking_window: "Esa fecha aún no está habilitada para reservas.",
+  too_many_active_bookings:
+    "Ya tienes varias reservas activas con este número. Si necesitas otra, comunícate con la barbería.",
+  invalid_phone: "El número de teléfono no es válido.",
+  invalid_customer_name: "Escribe tu nombre completo.",
+  invalid_email: "El correo electrónico no es válido.",
+  notes_too_long: "La nota es demasiado larga.",
+  barbershop_not_found: "Esta barbería no está disponible.",
+  service_not_found: "Este servicio ya no está disponible. Elige otro.",
+  booking_not_found: "No encontramos esta reserva. Revisa que el enlace esté completo.",
+  cancellation_not_allowed:
+    "Esta barbería no permite cancelar en línea. Comunícate directamente con ella.",
+  cancellation_window_closed:
+    "Ya pasó el plazo para cancelar en línea. Comunícate directamente con la barbería.",
+  booking_completed: "Esta cita ya fue atendida y no se puede cancelar.",
+  booking_already_cancelled: "Esta reserva ya estaba cancelada.",
+  booking_not_cancellable: "Esta reserva ya no se puede cancelar.",
+  validation_error: "Revisa los datos ingresados.",
+  unexpected_error: "Ocurrió un error inesperado. Intenta de nuevo en unos segundos.",
+};
+
+const knownCodes = new Set(Object.keys(bookingErrorMessages));
+
+/** Convierte un error de Supabase/PostgREST en un código de negocio conocido. */
+export function toBookingErrorCode(error: { message?: string } | null | undefined): BookingErrorCode {
+  const message = error?.message ?? "";
+  return knownCodes.has(message) ? (message as BookingErrorCode) : "unexpected_error";
+}
+
+export function bookingError(code: BookingErrorCode) {
+  return { ok: false as const, code, message: bookingErrorMessages[code] };
+}

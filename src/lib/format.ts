@@ -58,3 +58,32 @@ export function formatTime(
     .format(new Date(instant))
     .replace(/\u00a0|\u202f/g, " ");
 }
+
+/** "14:00" → "2:00 p. m." (horas de reloj sin fecha, p. ej. horario de atención). */
+export function formatClock(hhmm: string, locale: string = siteConfig.defaults.locale): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  return new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "UTC",
+  })
+    .format(new Date(Date.UTC(2000, 0, 1, h, m)))
+    .replace(/ | /g, " ");
+}
+
+/** Nombre corto del día (0 = domingo). */
+export const weekdayShort = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"] as const;
+export const weekdayLong = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"] as const;
+
+/** 30 → "30 minutos", 120 → "2 horas", 1440 → "1 día". */
+export function formatMinutesSpan(minutes: number): string {
+  if (minutes < 60) return minutes === 1 ? "1 minuto" : `${minutes} minutos`;
+  const hours = minutes / 60;
+  if (hours < 24) {
+    if (hours === 1) return "1 hora";
+    return `${Number.isInteger(hours) ? hours : hours.toFixed(1)} horas`;
+  }
+  const days = Math.round(hours / 24);
+  return days === 1 ? "1 día" : `${days} días`;
+}
