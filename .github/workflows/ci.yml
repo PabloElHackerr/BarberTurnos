@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -51,14 +51,14 @@ jobs:
       - name: Pruebas de integración
         run: npm run test:integration
 
-      - name: Navegador de pruebas
-        run: npx playwright install --with-deps chromium
-      - name: Compilación y pruebas E2E (celular y escritorio)
+      - name: Navegadores de pruebas
+        run: npx playwright install --with-deps chromium webkit
+      - name: Compilación y pruebas E2E (celular, escritorio y Safari)
         run: npm run test:e2e
       - name: Sin secretos en el navegador
         run: npm run check:bundle
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright
