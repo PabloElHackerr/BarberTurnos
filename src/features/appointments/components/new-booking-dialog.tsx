@@ -196,7 +196,7 @@ export function NewBookingDialog({
               </Field>
               <Field>
                 <FieldLabel htmlFor="nb-notes">Nota interna (opcional)</FieldLabel>
-                <Textarea id="nb-notes" value={form.internalNotes} onChange={(e) => set("internalNotes", e.target.value)} maxLength={1000} rows={2} />
+                <Textarea id="nb-notes" value={form.internalNotes} onChange={(e) => set("internalNotes", e.target.value)} maxLength={2000} rows={2} />
               </Field>
             </FieldGroup>
 

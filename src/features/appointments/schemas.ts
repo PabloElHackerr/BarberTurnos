@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { LIMITS, nameBetween, optionalEmail, textUpTo } from "@/lib/limits";
 import { normalizePhone } from "@/lib/phone";
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige una fecha");
@@ -9,13 +10,13 @@ export const manualBookingSchema = z.object({
   serviceId: z.uuid("Elige un servicio"),
   date: ymd,
   time: hhmm,
-  fullName: z.string().trim().min(2, "Escribe el nombre del cliente").max(120),
+  fullName: nameBetween(LIMITS.personName, "Escribe el nombre del cliente"),
   phone: z
     .string()
     .trim()
     .refine((v) => normalizePhone(v) !== null, "Escribe un celular válido"),
-  email: z.union([z.literal(""), z.email("Correo no válido").trim().toLowerCase()]).default(""),
-  internalNotes: z.string().trim().max(1000).default(""),
+  email: optionalEmail.default(""),
+  internalNotes: textUpTo(LIMITS.internalNotes).default(""),
   allowOutsideHours: z.boolean().default(false),
 });
 export type ManualBookingInput = z.input<typeof manualBookingSchema>;
@@ -32,12 +33,12 @@ export type RescheduleInput = z.input<typeof rescheduleSchema>;
 export const statusChangeSchema = z.object({
   bookingId: z.uuid(),
   status: z.enum(["confirmed", "completed", "cancelled", "no_show"]),
-  reason: z.string().trim().max(500).optional(),
+  reason: textUpTo(LIMITS.cancelReason).optional(),
 });
 
 export const notesSchema = z.object({
   bookingId: z.uuid(),
-  notes: z.string().trim().max(2000),
+  notes: textUpTo(LIMITS.internalNotes),
 });
 
 export const bookingFiltersSchema = z.object({

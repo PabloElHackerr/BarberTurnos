@@ -5,13 +5,14 @@ import { z } from "zod";
 
 import { adminError, invalid, type AdminResult } from "@/features/admin/result";
 import { requireAdminContext } from "@/features/auth/session";
+import { LIMITS, nameBetween, optionalEmail, textUpTo } from "@/lib/limits";
 import { createClient } from "@/lib/supabase/server";
 
 const customerSchema = z.object({
   id: z.uuid(),
-  fullName: z.string().trim().min(2, "Escribe el nombre").max(120),
-  email: z.union([z.literal(""), z.email("Correo no válido").trim().toLowerCase()]),
-  notes: z.string().trim().max(2000, "Las notas son demasiado largas"),
+  fullName: nameBetween(LIMITS.personName, "Escribe el nombre"),
+  email: optionalEmail,
+  notes: textUpTo(LIMITS.customerNotes, "Las notas son demasiado largas"),
 });
 
 /** Edita nombre, correo y notas. El celular identifica al cliente y no se cambia aquí. */

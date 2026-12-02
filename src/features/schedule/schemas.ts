@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { LIMITS, textUpTo } from "@/lib/limits";
+
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Hora no válida");
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige una fecha");
 
@@ -31,7 +33,7 @@ export const overrideSchema = z
     isClosed: z.boolean(),
     startTime: hhmm.optional(),
     endTime: hhmm.optional(),
-    reason: z.string().trim().max(200).default(""),
+    reason: textUpTo(LIMITS.scheduleReason).default(""),
   })
   .refine((o) => o.isClosed || (o.startTime && o.endTime && toMinutes(o.endTime) > toMinutes(o.startTime)), {
     message: "Indica un horario válido o marca el día como cerrado.",
@@ -45,10 +47,13 @@ export const blockSchema = z
     allDay: z.boolean(),
     startTime: hhmm.optional(),
     endTime: hhmm.optional(),
-    reason: z.string().trim().max(200).default(""),
+    reason: textUpTo(LIMITS.scheduleReason).default(""),
   })
   .refine((b) => b.allDay || (b.startTime && b.endTime && toMinutes(b.endTime) > toMinutes(b.startTime)), {
     message: "La hora final debe ser posterior a la inicial.",
   })
-  .refine((b) => !b.endDate || b.endDate >= b.date, { message: "La fecha final no puede ser anterior a la inicial." });
+  .refine((b) => !b.endDate || b.endDate >= b.date, { message: "La fecha final no puede ser anterior a la inicial." })
+  .refine((b) => !b.endDate || (Date.parse(b.endDate) - Date.parse(b.date)) / 86_400_000 < LIMITS.blockDays, {
+    message: `Un bloqueo puede durar máximo ${LIMITS.blockDays} días.`,
+  });
 export type BlockInput = z.input<typeof blockSchema>;

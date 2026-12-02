@@ -1,8 +1,9 @@
 import { z } from "zod";
 
+import { LIMITS, nameBetween, optionalEmail, textUpTo } from "@/lib/limits";
 import { normalizePhone } from "@/lib/phone";
 
-const optionalText = (max: number) => z.string().trim().max(max).default("");
+const optionalText = (max: number) => textUpTo(max).default("");
 const optionalPhone = z
   .string()
   .trim()
@@ -10,16 +11,17 @@ const optionalPhone = z
   .refine((v) => v === "" || normalizePhone(v) !== null, "Número no válido");
 
 export const shopProfileSchema = z.object({
-  name: z.string().trim().min(2, "El nombre es muy corto").max(120),
-  description: optionalText(500),
-  address: optionalText(200),
-  city: optionalText(80),
+  name: nameBetween(LIMITS.shopName, "El nombre es muy corto"),
+  description: optionalText(LIMITS.shopDescription),
+  address: optionalText(LIMITS.address),
+  city: optionalText(LIMITS.city),
   phone: optionalPhone,
   whatsappPhone: optionalPhone,
-  email: z.union([z.literal(""), z.email("Correo no válido").trim().toLowerCase()]).default(""),
+  email: optionalEmail.default(""),
   instagramUrl: z
     .string()
     .trim()
+    .max(LIMITS.url)
     .default("")
     .refine((v) => v === "" || /^https:\/\/(www\.)?instagram\.com\/[\w.]+\/?$/.test(v), "Usa un enlace como https://instagram.com/tu_barberia"),
 });

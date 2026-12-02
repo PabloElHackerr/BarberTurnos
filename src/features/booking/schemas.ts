@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { LIMITS } from "@/lib/limits";
 import { normalizePhone } from "@/lib/phone";
 
 export const ymdSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida");
@@ -14,8 +15,8 @@ export const customerDetailsSchema = z.object({
     .pipe(
       z
         .string()
-        .min(3, "Escribe tu nombre completo")
-        .max(120, "El nombre es demasiado largo")
+        .min(LIMITS.personName.min, "Escribe tu nombre completo")
+        .max(LIMITS.personName.max, "El nombre es demasiado largo")
         .regex(/^[\p{L}\p{M}' .-]+$/u, "El nombre solo puede tener letras"),
     ),
   phone: z
@@ -27,7 +28,7 @@ export const customerDetailsSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .max(254)
+    .max(LIMITS.email)
     .refine((v) => v === "" || z.email().safeParse(v).success, "Correo no válido")
     .optional()
     .default(""),
