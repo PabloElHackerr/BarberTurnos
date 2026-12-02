@@ -1,0 +1,89 @@
+/* ---------------------------------------------------------------------------
+ * FullCalendar (panel): tema oscuro con los tokens de la app
+ * ------------------------------------------------------------------------- */
+.calendar-shell .fc {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: color-mix(in oklch, var(--muted) 40%, transparent);
+  --fc-non-business-color: color-mix(in oklch, var(--background) 65%, transparent);
+  --fc-today-bg-color: color-mix(in oklch, var(--primary) 7%, transparent);
+  --fc-now-indicator-color: var(--primary);
+  --fc-highlight-color: color-mix(in oklch, var(--primary) 15%, transparent);
+  --fc-list-event-hover-bg-color: var(--accent);
+  --fc-button-bg-color: transparent;
+  --fc-button-border-color: var(--border);
+  --fc-button-text-color: var(--foreground);
+  --fc-button-hover-bg-color: var(--accent);
+  --fc-button-hover-border-color: var(--border);
+  --fc-button-active-bg-color: var(--primary);
+  --fc-button-active-border-color: var(--primary);
+  font-size: 0.875rem;
+}
+.calendar-shell .fc .fc-toolbar-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.calendar-shell .fc .fc-toolbar-title::first-letter {
+  text-transform: uppercase;
+}
+.calendar-shell .fc .fc-button {
+  border-radius: calc(var(--radius) - 2px);
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8125rem;
+  text-transform: none;
+  box-shadow: none !important;
+}
+.calendar-shell .fc .fc-button-active {
+  color: var(--primary-foreground);
+}
+.calendar-shell .fc .fc-col-header-cell-cushion,
+.calendar-shell .fc .fc-daygrid-day-number,
+.calendar-shell .fc .fc-list-day-text,
+.calendar-shell .fc .fc-list-day-side-text {
+  color: var(--foreground);
+  text-transform: capitalize;
+}
+.calendar-shell .fc .fc-timegrid-slot-label-cushion,
+.calendar-shell .fc .fc-timegrid-axis-cushion {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.calendar-shell .fc .fc-timegrid-slot {
+  height: 1.6rem;
+}
+.calendar-shell .fc .fc-timegrid-slot-minor {
+  border-top-style: none;
+}
+.calendar-shell .fc-v-event,
+.calendar-shell .fc-h-event {
+  border-width: 0 0 0 3px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.calendar-shell .fc-event.booking-cancelled {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.calendar-shell .fc .fc-bg-event.time-block {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklch, var(--muted-foreground) 14%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+  opacity: 1;
+}
+.calendar-shell .fc .fc-list-day-cushion {
+  background: var(--muted);
+}
+.calendar-shell .fc-theme-standard .fc-list {
+  border-color: var(--border);
+}
+@media (max-width: 767px) {
+  .calendar-shell .fc .fc-toolbar {
+    gap: 0.5rem;
+  }
+  .calendar-shell .fc .fc-toolbar-title {
+    font-size: 1rem;
+  }
+}

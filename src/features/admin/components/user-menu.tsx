@@ -1,0 +1,52 @@
+import { LogOut } from "lucide-react";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { signOutAction } from "@/features/auth/actions";
+import type { AdminContext } from "@/features/auth/session";
+
+const roleLabels = { owner: "Dueño", admin: "Administrador", staff: "Barbero" } as const;
+
+export function UserMenu({ ctx }: { ctx: AdminContext }) {
+  const name = ctx.user.name ?? ctx.user.email ?? "Usuario";
+  const initials = name
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="rounded-full border" aria-label="Menú de usuario">
+          <span className="text-xs font-semibold">{initials}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel className="flex flex-col gap-0.5">
+          <span className="truncate">{name}</span>
+          <span className="truncate text-xs font-normal text-muted-foreground">
+            {roleLabels[ctx.role]} · {ctx.shop.name}
+          </span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <form action={signOutAction}>
+          <DropdownMenuItem asChild>
+            <button type="submit" className="w-full">
+              <LogOut aria-hidden />
+              Cerrar sesión
+            </button>
+          </DropdownMenuItem>
+        </form>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

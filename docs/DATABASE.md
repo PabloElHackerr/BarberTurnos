@@ -8,6 +8,7 @@ El esquema vive en `supabase/migrations/` y se aplica en orden:
 | `…0002_security_rls.sql` | Permisos por tabla y columna, funciones auxiliares y políticas RLS |
 | `…0003_availability.sql` | Motor de disponibilidad y API pública de consulta |
 | `…0004_booking_functions.sql` | Crear, cancelar, reprogramar y cambiar estado de reservas, permisos de ejecución y realtime |
+| `…0005_admin_panel.sql` | Funciones del panel: horario semanal atómico, alta de servicios, nuevo enlace privado, indicadores y vista de clientes |
 
 `supabase/seed.sql` carga una barbería de ejemplo **solo para desarrollo local**.
 
@@ -17,12 +18,12 @@ El esquema vive en `supabase/migrations/` y se aplica en orden:
 npm run db:start      # levanta Supabase en Docker
 npm run db:reset      # recrea la base: migraciones + seed
 npm run db:test       # pruebas pgTAP (seguridad, disponibilidad, reglas)
-npm run test:integration   # concurrencia real vía API (requiere .env.local)
+npm run test:integration   # API real: concurrencia, panel autenticado (requiere .env.local)
 npm run db:types      # regenera src/types/database.ts
 ```
 
 - Studio local: http://127.0.0.1:54323
-- Panel (cuando exista la Fase 5): `admin@barberia.local` / `barberia-local-123`
+- Panel: http://localhost:3000/admin con `admin@barberia.local` / `barberia-local-123` (usuario del seed, solo local)
 
 > Si `npm run db:*` dice *permission denied … docker.sock*, cierra la terminal o ejecuta
 > `wsl --shutdown` en Windows y vuelve a abrir VS Code (el usuario debe tomar el grupo `docker`).
@@ -94,7 +95,9 @@ Un conflicto llega a la app como HTTP **409** con mensaje `slot_unavailable`.
 | `cancellation_window_closed` | 409 | Fuera del plazo para cancelar |
 | `booking_completed` / `booking_already_cancelled` / `booking_not_cancellable` | 409 | Estado no cancelable |
 | `invalid_status_transition` / `booking_not_started` / `booking_not_active` | 409 | Cambio de estado inválido |
-| `forbidden` | 403 | El usuario no pertenece a esa barbería |
+| `forbidden` | 403 | El usuario no pertenece a esa barbería o no tiene el rol necesario |
+| `overlapping_hours` | 409 | Tramos del horario semanal que se cruzan |
+| `invalid_hours` / `invalid_service` | 400 | Horario o servicio con datos fuera de rango |
 
 ## Cancelación por el cliente
 
@@ -107,3 +110,24 @@ ver y cancelar su cita sin cuenta, si:
 - faltan al menos `cancellation_min_notice_min` minutos (por defecto 120).
 
 Cancelar libera el horario de inmediato.
+
+## Funciones del panel (migración 005)
+
+Todas son `SECURITY DEFINER` con `search_path = ''`, solo las puede ejecutar el rol
+`authenticated` y **verifican la pertenencia o el rol** dentro de la función:
+
+| Función | Quién | Qué hace |
+|---|---|---|
+| `admin_set_weekly_hours(staff, jsonb)` | dueño / admin | Reemplaza el horario semanal en una sola transacción: si un tramo es inválido o se solapa, no se cambia nada |
+| `admin_create_service(...)` | dueño / admin | Crea el servicio y lo asigna a los barberos activos |
+| `admin_regenerate_booking_link(booking)` | miembro | Genera un token nuevo para "Mi cita" e invalida el anterior (queda en el historial) |
+| `admin_dashboard_stats(shop)` | miembro | Indicadores del día y del mes calculados en la zona horaria de la barbería |
+
+`customer_overview` es una vista con `security_invoker = true`: aplica las políticas RLS de
+quien consulta, así que cada usuario solo ve los clientes de su barbería. `anon` no tiene acceso.
+
+Los días especiales (`schedule_overrides`) y los bloqueos (`time_blocks`) se gestionan con
+consultas directas protegidas por RLS: los días especiales solo los cambia el dueño o un
+administrador; los bloqueos los puede crear cualquier miembro (un barbero puede bloquear su
+propia cita médica). Ninguno de los dos cancela reservas ya hechas: el panel avisa cuántas
+quedan afectadas para que el barbero decida.

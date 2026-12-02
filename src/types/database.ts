@@ -123,6 +123,12 @@ isOneToOne: false
       foreignKeyName: "bookings_customer_id_barbershop_id_fkey"
       columns: ["customer_id","barbershop_id"]
 isOneToOne: false
+      referencedRelation: "customer_overview"
+      referencedColumns: ["id","barbershop_id"]
+    },{
+      foreignKeyName: "bookings_customer_id_barbershop_id_fkey"
+      columns: ["customer_id","barbershop_id"]
+isOneToOne: false
       referencedRelation: "customers"
       referencedColumns: ["id","barbershop_id"]
     },{
@@ -398,14 +404,40 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "customer_overview": {
+                  Row: {
+                    "barbershop_id": string,"cancelled_bookings": number | null,"completed_bookings": number | null,"created_at": string,"email": string | null,"full_name": string,"id": string,"last_visit_at": string | null,"next_booking_at": string | null,"no_show_bookings": number | null,"notes": string | null,"phone_e164": string,"total_bookings": number | null,"total_spent": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "customers_barbershop_id_fkey"
+      columns: ["barbershop_id"]
+isOneToOne: false
+      referencedRelation: "barbershops"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "admin_create_booking":
 { Args: { "p_allow_outside_hours"?: boolean,"p_barbershop_id": string,"p_customer_email"?: string,"p_customer_name": string,"p_customer_phone": string,"p_internal_notes"?: string,"p_service_id": string,"p_staff_id"?: string,"p_starts_at": string }; Returns: Json
                            },
+"admin_create_service":
+{ Args: { "p_barbershop_id": string,"p_description": string,"p_duration_min": number,"p_is_active"?: boolean,"p_name": string,"p_price": number }; Returns: string
+                           },
+"admin_dashboard_stats":
+{ Args: { "p_barbershop_id": string }; Returns: Json
+                           },
+"admin_regenerate_booking_link":
+{ Args: { "p_booking_id": string }; Returns: string
+                           },
 "admin_reschedule_booking":
 { Args: { "p_allow_outside_hours"?: boolean,"p_booking_id": string,"p_service_id"?: string,"p_staff_id"?: string,"p_starts_at": string }; Returns: Json
+                           },
+"admin_set_weekly_hours":
+{ Args: { "p_hours": Json,"p_staff_id": string }; Returns: number
                            },
 "admin_update_booking_status":
 { Args: { "p_booking_id": string,"p_reason"?: string,"p_status": Database["public"]['Enums']["booking_status"] }; Returns: Json

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
-import { routes } from "@/config/site";
+import { appointmentPath } from "@/config/links";
 
 import {
   createBookingAction,
@@ -171,7 +171,7 @@ export function useBookingFlow(shop: PublicBarbershop) {
     });
 
     if (result.ok) {
-      router.push(`${routes.booking(shop.slug)}/cita/${result.data.cancel_token}?nueva=1`);
+      router.push(appointmentPath(shop.slug, result.data.cancel_token, { isNew: true }));
       return; // se mantiene "enviando" hasta que cambie la página
     }
 

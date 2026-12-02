@@ -38,3 +38,9 @@ export async function cancelBookingAction(input: { token: string; reason?: strin
   if (!cancelTokenSchema.safeParse(input.token).success) return bookingError("booking_not_found");
   return service.cancelBookingByToken(createPublicClient(), input.token, input.reason);
 }
+
+/** Consulta "Mi cita". El token llega en el cuerpo de la petición, nunca en la URL. */
+export async function getBookingByTokenAction(input: { token: string }) {
+  if (!cancelTokenSchema.safeParse(input.token).success) return null;
+  return service.fetchBookingByToken(createPublicClient(), input.token);
+}

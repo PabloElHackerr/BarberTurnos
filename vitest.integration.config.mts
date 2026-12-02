@@ -12,5 +12,7 @@ export default defineConfig({
     include: ["tests/integration/**/*.test.ts"],
     env: loadEnv("test", process.cwd(), ""),
     testTimeout: 30_000,
+    // Comparten la misma agenda real: en paralelo se "robarían" las horas libres entre archivos.
+    fileParallelism: false,
   },
 });

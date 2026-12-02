@@ -1,7 +1,6 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -22,8 +21,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { cancelBookingAction } from "../actions";
 
 /** Cancela la cita con el token privado (sin iniciar sesión). */
-export function CancelBookingButton({ token, deadlineText }: { token: string; deadlineText: string }) {
-  const router = useRouter();
+type Props = { token: string; deadlineText: string; onCancelled: () => void | Promise<void> };
+
+export function CancelBookingButton({ token, deadlineText, onCancelled }: Props) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function CancelBookingButton({ token, deadlineText }: { token: string; de
       }
       setOpen(false);
       toast.success("Tu cita fue cancelada");
-      router.refresh();
+      await onCancelled();
     });
   }
 

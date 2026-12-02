@@ -13,6 +13,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // En desarrollo Next imprime los argumentos de cada Server Action: eso incluiría
+  // tokens de "Mi cita" y datos personales de clientes en la terminal.
+  logging: { serverFunctions: false },
   turbopack: {
     rules: {
       "*.css": {
@@ -25,9 +28,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
-        // Enlace privado "Mi cita": el token nunca debe cachearse, indexarse ni
-        // enviarse a otros sitios en la cabecera Referer.
-        source: "/reservar/:slug/cita/:token",
+        // Página privada "Mi cita" (el token viaja en el fragmento #, nunca al servidor):
+        // sin caché, sin indexar y sin Referer.
+        source: "/reservar/:slug/cita",
         headers: [
           { key: "Cache-Control", value: "private, no-store, max-age=0" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
