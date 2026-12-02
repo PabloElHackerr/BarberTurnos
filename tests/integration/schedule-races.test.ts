@@ -3,42 +3,15 @@
  * ABIERTA (retenida) mientras la otra operación llega por la API: así la carrera ocurre
  * siempre, sin depender de la suerte. Solo contra la base LOCAL, con datos ficticios.
  */
-import { execFileSync, spawn } from "node:child_process";
-
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { CONSENT_VERSION, SLUG, testTicket } from "./helpers";
+import { CONSENT_VERSION, SHOP_ID, SLUG, STAFF_ID, adminClient, deleteBookingsOf, hold, newClient, sql, testTicket, uniquePhone as phone } from "./helpers";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const SHOP_ID = "22222222-2222-4222-8222-222222222222";
-const STAFF_ID = "33333333-3333-4333-8333-333333333333";
 const USER_ID = "11111111-1111-4111-8111-111111111111";
-const PSQL = ["exec", "-i", "supabase_db_barber", "psql", "-U", "postgres", "-tAq", "-v", "ON_ERROR_STOP=1"];
 const NAME = "Carrera Agenda";
-
-const sql = (query: string) => execFileSync("docker", PSQL, { input: query, encoding: "utf8" }).trim();
-
-/** Ejecuta la consulta y deja la transacción abierta `ms` antes de confirmar. */
-async function hold(query: string, ms = 1200) {
-  const child = spawn("docker", PSQL);
-  let out = "";
-  let err = "";
-  child.stderr.on("data", (d) => (err += d));
-  const done = new Promise<void>((resolve, reject) =>
-    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(err)))),
-  );
-  const ready = new Promise<void>((resolve) =>
-    child.stdout.on("data", (d) => {
-      out += d;
-      if (out.includes("RETENIDA")) resolve();
-    }),
-  );
-  child.stdin.end(`begin; ${query}; \\echo RETENIDA\nselect pg_sleep(${ms / 1000}); commit;`);
-  await Promise.race([ready, done]);
-  return { done };
-}
 
 /** Jueves dentro de dos semanas: laborable y siempre dentro de la ventana de 30 días. */
 const date = (() => {
@@ -48,16 +21,12 @@ const date = (() => {
 })();
 const at = (hhmm: string) => `${date}T${hhmm}:00-05:00`;
 
-let seq = 0;
-const phone = () => `+57312${String(Date.now() % 10_000).padStart(4, "0")}${String(++seq).padStart(3, "0")}`;
-const client = () => createClient(url!, key!, { auth: { persistSession: false } });
-
 describe.skipIf(!url || !key)("Agenda: carreras con bloqueos y días especiales", () => {
   let admin: SupabaseClient;
   let serviceId: string;
 
   const book = (hhmm: string) =>
-    client().rpc("create_booking_with_ticket", {
+    newClient().rpc("create_booking_with_ticket", {
       p_ticket: testTicket(),
       p_consent_version: CONSENT_VERSION,
       p_slug: SLUG,
@@ -76,19 +45,14 @@ describe.skipIf(!url || !key)("Agenda: carreras con bloqueos y días especiales"
     Number(sql(`select count(*) from bookings where barbershop_id = '${SHOP_ID}' and status in ('pending','confirmed')
       and starts_at < '${at(to)}' and ends_at > '${at(from)}'`));
 
-  const clean = () =>
+  const clean = () => {
+    deleteBookingsOf(NAME);
     sql(`delete from time_blocks where reason = '${NAME}';
-      delete from schedule_overrides where barbershop_id = '${SHOP_ID}' and date = '${date}';
-      delete from bookings where customer_id in (select id from customers where full_name = '${NAME}');
-      delete from customers where full_name = '${NAME}';`);
+      delete from schedule_overrides where barbershop_id = '${SHOP_ID}' and date = '${date}'`);
+  };
 
   beforeAll(async () => {
-    expect(url, "Estas pruebas solo pueden ejecutarse en local").toMatch(/^http:\/\/(127\.0\.0\.1|localhost):/);
-    admin = client();
-    const { error } = await admin.auth.signInWithPassword({
-      email: "admin@barberia.local", password: "barberia-local-123", options: { captchaToken: "XXXX.DUMMY.TOKEN.XXXX" },
-    });
-    expect(error).toBeNull();
+    admin = await adminClient();
     serviceId = sql(`select id from services where barbershop_id = '${SHOP_ID}' and name = 'Corte tradicional'`);
   });
   beforeEach(clean);
