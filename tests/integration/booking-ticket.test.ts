@@ -62,7 +62,7 @@ describe.skipIf(!url || !key)("Ticket de reserva (Supabase local)", () => {
     };
     expect((await anon().rpc("create_public_booking", args)).error?.code).toBe("42501");
     const admin = anon();
-    expect((await admin.auth.signInWithPassword(ADMIN)).error).toBeNull();
+    expect((await admin.auth.signInWithPassword({ ...ADMIN, options: { captchaToken: "XXXX.DUMMY.TOKEN.XXXX" } })).error).toBeNull();
     expect((await admin.rpc("create_public_booking", args)).error?.code).toBe("42501");
   });
 

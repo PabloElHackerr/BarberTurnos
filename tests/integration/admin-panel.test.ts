@@ -32,7 +32,7 @@ function anonClient() {
 
 async function adminClient() {
   const client = createClient(url!, key!, { auth: { persistSession: false } });
-  const { error } = await client.auth.signInWithPassword(ADMIN);
+  const { error } = await client.auth.signInWithPassword({ ...ADMIN, options: { captchaToken: "XXXX.DUMMY.TOKEN.XXXX" } });
   if (error) throw error;
   return client;
 }

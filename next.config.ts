@@ -28,6 +28,14 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
+        // El token del correo viaja en el fragmento (#).
+        source: "/auth/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+      {
         // Página privada "Mi cita" (el token viaja en el fragmento #, nunca al servidor):
         // sin caché, sin indexar y sin Referer.
         source: "/reservar/:slug/cita",

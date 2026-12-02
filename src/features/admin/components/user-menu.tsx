@@ -1,4 +1,5 @@
-import { LogOut } from "lucide-react";
+import { KeyRound, LogOut } from "lucide-react";
+import Link from "next/link";
 
 import {
   DropdownMenu,
@@ -38,6 +39,12 @@ export function UserMenu({ ctx }: { ctx: AdminContext }) {
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/admin/cuenta">
+            <KeyRound aria-hidden />
+            Cambiar contraseña
+          </Link>
+        </DropdownMenuItem>
         <form action={signOutAction}>
           <DropdownMenuItem asChild>
             <button type="submit" className="w-full">

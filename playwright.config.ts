@@ -28,8 +28,9 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "celular", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
-    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "sesion", testMatch: /auth\.setup\.ts/ },
+    { name: "celular", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } }, dependencies: ["sesion"] },
+    { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } }, dependencies: ["sesion"] },
   ],
   webServer: [
     {
