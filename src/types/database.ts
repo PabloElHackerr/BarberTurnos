@@ -335,6 +335,26 @@ isOneToOne: false
       referencedColumns: ["id","barbershop_id"]
     }
                   ]
+                },"schedule_revisions": {
+                  Row: {
+                    "barbershop_id": string,"revision": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "barbershop_id": string,"revision"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "barbershop_id"?: string,"revision"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "schedule_revisions_barbershop_id_fkey"
+      columns: ["barbershop_id"]
+isOneToOne: true
+      referencedRelation: "barbershops"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"services": {
                   Row: {
                     "archived_at": string | null,"barbershop_id": string,"created_at": string,"description": string | null,"duration_min": number,"id": string,"is_active": boolean,"name": string,"price": number,"sort_order": number,"updated_at": string

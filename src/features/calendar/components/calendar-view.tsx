@@ -13,10 +13,11 @@ import { toast } from "sonner";
 
 import { statusLabels, statusStyles } from "@/features/admin/status";
 import { NewBookingDialog, type ServiceOption } from "@/features/appointments/components/new-booking-dialog";
+import { callAction } from "@/lib/call-action";
 import { subscribeAsUser } from "@/lib/supabase/realtime";
 import { addDaysYmd, todayYmd, utcToZoned } from "@/lib/dates";
 
-import { getCalendarDataAction } from "../actions";
+import { getCalendarDataAction, type CalendarSpecialDay } from "../actions";
 import "./calendar.css";
 
 export type BusinessHour = { daysOfWeek: number[]; startTime: string; endTime: string };
@@ -58,6 +59,27 @@ function renderEvent(arg: EventContentArg) {
   );
 }
 
+/** Cerrado: todo el día rayado. Horario distinto: se resalta lo abierto y se raya el resto. */
+function specialDayEvents(d: CalendarSpecialDay): EventInput[] {
+  const next = addDaysYmd(d.date, 1);
+  const base = { display: "background", classNames: ["time-block"] };
+  if (!d.start || !d.end) {
+    return [{ ...base, id: `closed-${d.id}`, title: d.reason ? `Cerrado: ${d.reason}` : "Cerrado", start: d.date, end: next, allDay: true }];
+  }
+  return [
+    { ...base, id: `before-${d.id}`, start: `${d.date}T00:00:00`, end: `${d.date}T${d.start}:00` },
+    {
+      ...base,
+      id: `open-${d.id}`,
+      title: d.reason ? `Horario especial: ${d.reason}` : "Horario especial",
+      start: `${d.date}T${d.start}:00`,
+      end: `${d.date}T${d.end}:00`,
+      classNames: ["special-hours"],
+    },
+    { ...base, id: `after-${d.id}`, start: `${d.date}T${d.end}:00`, end: `${next}T00:00:00` },
+  ];
+}
+
 /**
  * Agenda día/semana/mes. Las horas se muestran en la zona de la barbería sin
  * importar la zona del dispositivo. Se refresca sola con Supabase Realtime.
@@ -77,7 +99,7 @@ export function CalendarView(props: Props) {
     const range = rangeRef.current;
     if (!range) return;
     const id = ++requestRef.current;
-    const result = await getCalendarDataAction(range);
+    const result = await callAction(getCalendarDataAction(range));
     if (id !== requestRef.current) return;
     if (!result.ok) {
       toast.error(result.error);
@@ -103,15 +125,7 @@ export function CalendarView(props: Props) {
         display: "background",
         classNames: ["time-block"],
       })),
-      ...result.data.closedDays.map<EventInput>((d) => ({
-        id: `closed-${d.id}`,
-        title: d.reason ? `Cerrado: ${d.reason}` : "Cerrado",
-        start: d.date,
-        end: addDaysYmd(d.date, 1),
-        allDay: true,
-        display: "background",
-        classNames: ["time-block"],
-      })),
+      ...result.data.specialDays.flatMap(specialDayEvents),
     ]);
   }, []);
 
@@ -121,9 +135,13 @@ export function CalendarView(props: Props) {
         supabase
           .channel(`calendar:${props.barbershopId}`)
           .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `barbershop_id=eq.${props.barbershopId}` }, () => void load())
-          .on("postgres_changes", { event: "*", schema: "public", table: "time_blocks", filter: `barbershop_id=eq.${props.barbershopId}` }, () => void load()),
+          // Bloqueos, días especiales y horario semanal (incluye eliminaciones; ver migración 009).
+          .on("postgres_changes", { event: "*", schema: "public", table: "schedule_revisions", filter: `barbershop_id=eq.${props.barbershopId}` }, () => {
+            void load();
+            router.refresh();
+          }),
       ),
-    [props.barbershopId, load],
+    [props.barbershopId, load, router],
   );
 
   // Al cerrar la ficha (cambios de estado, reprogramación) se recarga el rango.

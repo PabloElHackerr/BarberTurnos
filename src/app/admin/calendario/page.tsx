@@ -3,7 +3,7 @@ import { BookingDetailSheet } from "@/features/appointments/components/booking-d
 import { getBooking, listActiveServices } from "@/features/appointments/queries";
 import { requireAdminContext } from "@/features/auth/session";
 import { CalendarView, type BusinessHour } from "@/features/calendar/components/calendar-view";
-import { getWeeklyHours } from "@/features/schedule/queries";
+import { getUpcomingOverrides, getWeeklyHours } from "@/features/schedule/queries";
 
 export const metadata = { title: "Calendario" };
 
@@ -20,8 +20,9 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
   const { reserva } = await searchParams;
   const bookingId = typeof reserva === "string" && /^[0-9a-f-]{36}$/i.test(reserva) ? reserva : null;
 
-  const [hours, services, detail] = await Promise.all([
+  const [hours, overrides, services, detail] = await Promise.all([
     getWeeklyHours(ctx),
+    getUpcomingOverrides(ctx),
     listActiveServices(ctx),
     bookingId ? getBooking(ctx, bookingId) : Promise.resolve(null),
   ]);
@@ -31,6 +32,10 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
     startTime: h.start_time,
     endTime: h.end_time,
   }));
+
+  // Un día especial puede abrir antes o cerrar después de lo habitual.
+  const starts = [...hours.map((h) => h.start_time), ...overrides.flatMap((o) => o.start_time ?? [])];
+  const ends = [...hours.map((h) => h.end_time), ...overrides.flatMap((o) => o.end_time ?? [])];
 
   return (
     <div className="flex flex-col gap-4">
@@ -42,8 +47,8 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
         shopName={ctx.shop.name}
         services={services}
         businessHours={businessHours}
-        slotMinTime={hourBound(hours.map((h) => h.start_time), "07:00:00", "min")}
-        slotMaxTime={hourBound(hours.map((h) => h.end_time), "21:00:00", "max")}
+        slotMinTime={hourBound(starts, "07:00:00", "min")}
+        slotMaxTime={hourBound(ends, "21:00:00", "max")}
       />
       {detail && (
         <BookingDetailSheet
