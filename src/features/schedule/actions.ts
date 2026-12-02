@@ -39,39 +39,18 @@ export async function saveOverrideAction(input: OverrideInput): Promise<AdminRes
   const o = parsed.data;
   if (o.date < todayYmd(ctx.shop.timezone)) return invalid("La fecha ya pasó.");
 
+  // Reemplazo atómico: si falla, sigue vigente el ajuste anterior. Las citas que quedan
+  // fuera del horario no se cancelan solas; se informa cuántas hay.
   const supabase = await createClient();
-  // Un solo ajuste por fecha: el nuevo reemplaza al anterior.
-  const del = await supabase
-    .from("schedule_overrides")
-    .delete()
-    .eq("barbershop_id", ctx.shop.id)
-    .is("staff_id", null)
-    .eq("date", o.date);
-  if (del.error) return adminError(del.error);
-
-  const { error } = await supabase.from("schedule_overrides").insert({
-    barbershop_id: ctx.shop.id,
-    date: o.date,
-    is_closed: o.isClosed,
-    start_time: o.isClosed ? null : o.startTime,
-    end_time: o.isClosed ? null : o.endTime,
-    reason: o.reason || null,
+  const { data: affected, error } = await supabase.rpc("admin_set_schedule_override", {
+    p_barbershop_id: ctx.shop.id,
+    p_date: o.date,
+    p_is_closed: o.isClosed,
+    p_start_time: o.isClosed ? undefined : o.startTime,
+    p_end_time: o.isClosed ? undefined : o.endTime,
+    p_reason: o.reason || undefined,
   });
   if (error) return adminError(error);
-
-  // Citas ya reservadas que quedan fuera del nuevo horario (no se cancelan solas).
-  const tz = ctx.shop.timezone;
-  const { data: dayBookings } = await supabase
-    .from("bookings")
-    .select("starts_at, ends_at")
-    .eq("barbershop_id", ctx.shop.id)
-    .in("status", ["pending", "confirmed"])
-    .gte("starts_at", zonedToUtcIso(o.date, "00:00", tz))
-    .lt("starts_at", zonedToUtcIso(addDaysYmd(o.date, 1), "00:00", tz));
-  const open = o.isClosed ? null : { from: zonedToUtcIso(o.date, o.startTime!, tz), to: zonedToUtcIso(o.date, o.endTime!, tz) };
-  const affected = (dayBookings ?? []).filter(
-    (b) => !open || new Date(b.starts_at) < new Date(open.from) || new Date(b.ends_at) > new Date(open.to),
-  ).length;
 
   refresh();
   return { ok: true, data: { affected } };
@@ -105,26 +84,17 @@ export async function createBlockAction(input: BlockInput): Promise<AdminResult<
   if (new Date(endsAt).getTime() <= Date.now()) return invalid("Ese horario ya pasó.");
 
   const supabase = await createClient();
-  const { error } = await supabase.from("time_blocks").insert({
-    barbershop_id: ctx.shop.id,
-    staff_id: ctx.staffId,
-    starts_at: startsAt,
-    ends_at: endsAt,
-    reason: b.reason || null,
-    created_by: ctx.user.id,
+  const { data, error } = await supabase.rpc("admin_create_time_block", {
+    p_barbershop_id: ctx.shop.id,
+    p_staff_id: ctx.staffId as string, // null = toda la barbería; los tipos generados no lo reflejan
+    p_starts_at: startsAt,
+    p_ends_at: endsAt,
+    p_reason: b.reason || undefined,
   });
   if (error) return adminError(error);
 
-  const { count } = await supabase
-    .from("bookings")
-    .select("id", { count: "exact", head: true })
-    .eq("barbershop_id", ctx.shop.id)
-    .in("status", ["pending", "confirmed"])
-    .lt("starts_at", endsAt)
-    .gt("ends_at", startsAt);
-
   refresh();
-  return { ok: true, data: { overlapping: count ?? 0 } };
+  return { ok: true, data: { overlapping: (data as { overlapping: number }).overlapping } };
 }
 
 export async function deleteBlockAction(input: { id: string }): Promise<AdminResult> {

@@ -125,7 +125,7 @@ test("desactivar un servicio lo oculta en la página pública", async ({ page })
 
 test("citas por cerrar: marcarlas como atendidas suma a los ingresos", async ({ page }) => {
   const name = `Pasada ${test.info().project.name}`;
-  // No se puede reservar en el pasado desde la app: se prepara directamente en la base.
+  // Se prepara directamente en la base para controlar la hora y el precio.
   // Hace unos minutos y con un precio reconocible, dentro del mes actual.
   sql(`
     with c as (
@@ -229,4 +229,73 @@ test("páginas inexistentes: 404 general, del panel y de barbería", async ({ pa
   await expect(page.getByText("Esta sección no existe")).toBeVisible();
   await page.getByRole("link", { name: "Volver al inicio" }).click();
   await expect(page).toHaveURL(/\/admin$/);
+});
+
+test("cita manual en el pasado: se registra; reprogramar al pasado se rechaza", async ({ page }) => {
+  const name = `Sin cita ${test.info().project.name}`;
+  const date = futureDay(week() - 6); // semanas atrás, distinta por dispositivo
+  await page.goto("/admin/turnos?nueva=1");
+  await page.getByLabel("Servicio").click();
+  await page.getByRole("option", { name: /Corte tradicional/ }).click();
+  await page.getByLabel("Fecha").fill(date);
+  await expect(page.getByText(/Esa fecha ya pasó/)).toBeVisible();
+  await page.getByRole("switch", { name: "Fuera del horario" }).check();
+  await page.getByLabel("Hora", { exact: true }).fill("10:00");
+  await page.getByLabel("Nombre del cliente").fill(name);
+  await page.getByLabel("Celular", { exact: true }).fill(uniquePhone());
+  await page.getByRole("button", { name: "Crear reserva" }).click();
+  await expect(page.getByRole("heading", { name: "Reserva creada" })).toBeVisible();
+  const saved = () => sql(`select id || '|' || to_char(starts_at at time zone 'America/Bogota', 'YYYY-MM-DD HH24:MI') from bookings where customer_name = '${name}'`);
+  expect(saved()).toContain(`${date} 10:00`);
+
+  // Hoy a medianoche: el formulario lo deja escribir; lo rechaza el servidor.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
+  await page.goto(`/admin/turnos?estado=all&reserva=${saved().split("|")[0]}`);
+  await page.getByRole("button", { name: "Reprogramar" }).click();
+  await page.getByLabel("Fecha", { exact: true }).fill(today);
+  await page.getByRole("switch", { name: "Fuera del horario" }).check();
+  await page.getByLabel("Hora", { exact: true }).fill("00:00");
+  await page.getByRole("button", { name: "Guardar cambio" }).click();
+  await expect(page.getByText("No se puede reprogramar una cita a una fecha u hora que ya pasó.")).toBeVisible();
+  expect(saved()).toContain(`${date} 10:00`);
+});
+
+test("si falla el reemplazo de un festivo, el día sigue cerrado", async ({ page }) => {
+  const date = futureDay(week(), 2);
+  const cleanup = () => sql(`drop trigger if exists e2e_falla on schedule_overrides; drop function if exists private.e2e_falla();
+    delete from schedule_overrides where date = '${date}'`);
+  cleanup();
+  sql(`insert into schedule_overrides (barbershop_id, date, is_closed, reason) select id, '${date}', true, 'Festivo' from barbershops where slug = '${SLUG}'`);
+  // Fallo forzado (solo local) justo al guardar el día nuevo, después de retirar el anterior.
+  sql(`create function private.e2e_falla() returns trigger language plpgsql as $$begin raise exception 'fallo de prueba'; end$$;
+       create trigger e2e_falla before insert on schedule_overrides for each row execute function private.e2e_falla()`);
+  try {
+    await page.goto("/admin/horarios?tab=especiales");
+    await page.getByLabel("Fecha").fill(date);
+    await page.getByRole("switch", { name: /Cerrado todo el día/ }).uncheck();
+    await page.getByLabel("Abre").fill("10:00");
+    await page.getByLabel("Cierra").fill("12:00");
+    await page.getByRole("button", { name: "Guardar día especial" }).click();
+    await expect(page.getByText(/No se pudo completar la acción/)).toBeVisible();
+    expect(publicTimes(date)).toEqual([]);
+  } finally {
+    cleanup();
+  }
+});
+
+test("el panel muestra el nombre de la cita y la ficha, y encuentra por ambos", async ({ page }) => {
+  const suffix = test.info().project.name;
+  const phone = uniquePhone();
+  sql(`insert into customers (barbershop_id, full_name, phone_e164) select id, 'Ficha ${suffix}', '+57${phone}' from barbershops where slug = '${SLUG}';
+       select create_public_booking('${SLUG}', (select id from services where name = 'Corte tradicional'),
+         ('${futureDay(week(), 3)} 16:00'::timestamp at time zone 'America/Bogota'), 'Reservó ${suffix}', '+57${phone}')`);
+  for (const q of [`Ficha ${suffix}`, `Reservó ${suffix}`, phone]) {
+    await page.goto(`/admin/turnos?estado=all&q=${encodeURIComponent(q)}`);
+    await expect(page.getByText(`Reservó ${suffix}`).locator("visible=true")).toHaveCount(1);
+  }
+  await page.goto("/admin/turnos?estado=all&q=No+existe+nadie");
+  await expect(page.getByText("No hay reservas con estos filtros.")).toBeVisible();
+  await page.goto(`/admin/turnos?estado=all&reserva=${sql(`select id from bookings where customer_name = 'Reservó ${suffix}'`)}`);
+  await expect(page.getByRole("heading", { name: `Reservó ${suffix}` })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(`Ficha ${suffix}`)).toBeVisible();
 });
