@@ -121,3 +121,24 @@ test("sin autorizar el tratamiento de datos no se puede reservar; al aceptar que
          from customer_consents c join customers u on u.id = c.customer_id where u.phone_e164 = '+57${phone}'`),
   ).toBe("2026-12-02 true");
 });
+
+test("reservar con el celular de un cliente existente no revela ni cambia sus datos", async ({ page }) => {
+  const phone = uniquePhone();
+  sql(`insert into customers (barbershop_id, full_name, phone_e164, email)
+       select id, 'Registrada Ficticia', '+57${phone}', 'registrada@ejemplo.test' from barbershops where slug = '${SLUG}'`);
+  // Todo lo que llega al navegador, no solo lo que se ve.
+  const bodies: Promise<string>[] = [];
+  page.on("response", (r) => {
+    if (/text|json/.test(r.headers()["content-type"] ?? "")) bodies.push(r.text().catch(() => ""));
+  });
+  await chooseSlot(page);
+  await fillDetails(page, "Otra Persona", phone);
+  await page.getByLabel(/Correo/).fill("otra@ejemplo.test");
+  await goToReview(page);
+  await confirmBooking(page);
+  await expect(page.getByText("Otra Persona")).toBeVisible();
+  const received = (await Promise.all(bodies)).join("\n") + (await page.content());
+  expect(received).toContain("Otra Persona");
+  expect(received).not.toMatch(/Registrada Ficticia|registrada@ejemplo\.test/);
+  expect(sql(`select full_name || '|' || email from customers where phone_e164 = '+57${phone}'`)).toBe("Registrada Ficticia|registrada@ejemplo.test");
+});

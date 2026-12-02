@@ -25,7 +25,7 @@ export function BookingsList({ bookings, timeZone, currency, hrefFor }: Props) {
           <li key={b.id}>
             <Link href={hrefFor(b.id)} scroll={false} className="flex flex-col gap-1 px-4 py-3 hover:bg-accent/50">
               <span className="flex items-center justify-between gap-2">
-                <span className="truncate font-medium">{b.customer.full_name}</span>
+                <span className="truncate font-medium">{b.customer_name}</span>
                 <StatusBadge status={b.status} />
               </span>
               <span className="text-sm text-muted-foreground first-letter:uppercase">
@@ -57,7 +57,7 @@ export function BookingsList({ bookings, timeZone, currency, hrefFor }: Props) {
                   </Link>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="block font-medium">{b.customer.full_name}</span>
+                  <span className="block font-medium">{b.customer_name}</span>
                   <span className="block text-xs text-muted-foreground tabular-nums">{formatPhone(b.customer.phone_e164)}</span>
                 </td>
                 <td className="px-4 py-3">{b.service_name}</td>

@@ -67,7 +67,7 @@ export async function getCalendarDataAction(input: {
           start: wall(b.starts_at, tz),
           end: wall(b.ends_at, tz),
           status: b.status,
-          customer: b.customer.full_name,
+          customer: b.customer_name,
           service: b.service_name,
         })),
         blocks: (blocks.data ?? []).map((b) => ({

@@ -97,14 +97,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "barbershop_id": string,"blocked_until": string,"cancel_reason": string | null,"cancel_token_hash": string | null,"cancelled_at": string | null,"cancelled_by": Database["public"]['Enums']["actor_type"] | null,"code": string,"completed_at": string | null,"confirmed_at": string | null,"created_at": string,"created_by": string | null,"customer_id": string,"customer_notes": string | null,"duration_min": number,"ends_at": string,"id": string,"internal_notes": string | null,"price": number,"service_id": string,"service_name": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
+                    "barbershop_id": string,"blocked_until": string,"cancel_reason": string | null,"cancel_token_hash": string | null,"cancelled_at": string | null,"cancelled_by": Database["public"]['Enums']["actor_type"] | null,"code": string,"completed_at": string | null,"confirmed_at": string | null,"created_at": string,"created_by": string | null,"customer_id": string,"customer_name": string,"customer_notes": string | null,"duration_min": number,"ends_at": string,"id": string,"internal_notes": string | null,"price": number,"service_id": string,"service_name": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "barbershop_id": string,"blocked_until": string,"cancel_reason"?: string | null,"cancel_token_hash"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: Database["public"]['Enums']["actor_type"] | null,"code": string,"completed_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id": string,"customer_notes"?: string | null,"duration_min": number,"ends_at": string,"id"?: string,"internal_notes"?: string | null,"price": number,"service_id": string,"service_name": string,"source"?: Database["public"]['Enums']["booking_source"],"staff_id": string,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "barbershop_id": string,"blocked_until": string,"cancel_reason"?: string | null,"cancel_token_hash"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: Database["public"]['Enums']["actor_type"] | null,"code": string,"completed_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id": string,"customer_name": string,"customer_notes"?: string | null,"duration_min": number,"ends_at": string,"id"?: string,"internal_notes"?: string | null,"price": number,"service_id": string,"service_name": string,"source"?: Database["public"]['Enums']["booking_source"],"staff_id": string,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Update: {
-                    "barbershop_id"?: string,"blocked_until"?: string,"cancel_reason"?: string | null,"cancel_token_hash"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: Database["public"]['Enums']["actor_type"] | null,"code"?: string,"completed_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string,"customer_notes"?: string | null,"duration_min"?: number,"ends_at"?: string,"id"?: string,"internal_notes"?: string | null,"price"?: number,"service_id"?: string,"service_name"?: string,"source"?: Database["public"]['Enums']["booking_source"],"staff_id"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "barbershop_id"?: string,"blocked_until"?: string,"cancel_reason"?: string | null,"cancel_token_hash"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: Database["public"]['Enums']["actor_type"] | null,"code"?: string,"completed_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string,"customer_name"?: string,"customer_notes"?: string | null,"duration_min"?: number,"ends_at"?: string,"id"?: string,"internal_notes"?: string | null,"price"?: number,"service_id"?: string,"service_name"?: string,"source"?: Database["public"]['Enums']["booking_source"],"staff_id"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -505,6 +505,9 @@ isOneToOne: false
 "admin_create_service":
 { Args: { "p_barbershop_id": string,"p_description": string,"p_duration_min": number,"p_is_active"?: boolean,"p_name": string,"p_price": number }; Returns: string
                            },
+"admin_create_time_block":
+{ Args: { "p_barbershop_id": string,"p_ends_at": string,"p_reason"?: string,"p_staff_id": string,"p_starts_at": string }; Returns: Json
+                           },
 "admin_dashboard_stats":
 { Args: { "p_barbershop_id": string }; Returns: Json
                            },
@@ -513,6 +516,9 @@ isOneToOne: false
                            },
 "admin_reschedule_booking":
 { Args: { "p_allow_outside_hours"?: boolean,"p_booking_id": string,"p_service_id"?: string,"p_staff_id"?: string,"p_starts_at": string }; Returns: Json
+                           },
+"admin_set_schedule_override":
+{ Args: { "p_barbershop_id": string,"p_date": string,"p_end_time"?: string,"p_is_closed": boolean,"p_reason"?: string,"p_start_time"?: string }; Returns: number
                            },
 "admin_set_weekly_hours":
 { Args: { "p_hours": Json,"p_staff_id": string }; Returns: number

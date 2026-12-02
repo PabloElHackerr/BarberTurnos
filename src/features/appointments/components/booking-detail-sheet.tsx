@@ -195,7 +195,7 @@ export function BookingDetailSheet({ booking, events, services, timeZone, curren
             <StatusBadge status={booking.status} />
             <span className="font-mono text-xs text-muted-foreground">{booking.code}</span>
           </div>
-          <SheetTitle className="font-heading text-2xl">{booking.customer.full_name}</SheetTitle>
+          <SheetTitle className="font-heading text-2xl">{booking.customer_name}</SheetTitle>
           <SheetDescription className="first-letter:uppercase">
             {formatLongDate(booking.starts_at, timeZone)} · {formatTime(booking.starts_at, timeZone)} –{" "}
             {formatTime(booking.ends_at, timeZone)}
@@ -204,6 +204,12 @@ export function BookingDetailSheet({ booking, events, services, timeZone, curren
 
         <div className="flex flex-col gap-6 p-4">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+            {booking.customer.full_name !== booking.customer_name && (
+              <>
+                <dt className="text-muted-foreground">Ficha del cliente</dt>
+                <dd>{booking.customer.full_name}</dd>
+              </>
+            )}
             <dt className="text-muted-foreground">Servicio</dt>
             <dd>{booking.service_name}</dd>
             <dt className="text-muted-foreground">Duración</dt>
@@ -366,7 +372,7 @@ export function BookingDetailSheet({ booking, events, services, timeZone, curren
                 <PrivateLinkResult
                   link={newLink}
                   phone={phone}
-                  message={`Hola ${booking.customer.full_name.split(" ")[0]}, este es el enlace de tu cita en ${shopName}:`}
+                  message={`Hola ${booking.customer_name.split(" ")[0]}, este es el enlace de tu cita en ${shopName}:`}
                 />
               ) : (
                 <>
@@ -404,7 +410,7 @@ export function BookingDetailSheet({ booking, events, services, timeZone, curren
         <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>¿Cancelar la cita de {booking.customer.full_name}?</AlertDialogTitle>
+              <AlertDialogTitle>¿Cancelar la cita de {booking.customer_name}?</AlertDialogTitle>
               <AlertDialogDescription>
                 El horario quedará libre para otros clientes. Esta acción no se puede deshacer.
               </AlertDialogDescription>

@@ -46,7 +46,7 @@ export function UnclosedList({ bookings, total, timeZone }: { bookings: AdminBoo
         {bookings.map((b) => (
           <li key={b.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
             <Link href={`/admin/turnos?reserva=${b.id}`} className="flex min-w-0 flex-1 flex-col hover:underline">
-              <span className="truncate text-sm font-medium">{b.customer.full_name}</span>
+              <span className="truncate text-sm font-medium">{b.customer_name}</span>
               <span className="truncate text-xs text-muted-foreground first-letter:uppercase">
                 {formatInTimeZone(b.starts_at, "EEE d MMM", timeZone)}, {formatTime(b.starts_at, timeZone)}, {b.service_name}
               </span>

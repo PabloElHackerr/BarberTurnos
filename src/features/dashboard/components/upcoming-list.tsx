@@ -32,7 +32,7 @@ export function UpcomingList({ bookings, timeZone }: { bookings: AdminBooking[];
                 <span className="text-xs text-muted-foreground first-letter:uppercase">{dayLabel}</span>
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium">{b.customer.full_name}</span>
+                <span className="truncate text-sm font-medium">{b.customer_name}</span>
                 <span className="truncate text-xs text-muted-foreground">{b.service_name}</span>
               </span>
               <StatusBadge status={b.status} className="hidden sm:inline-flex" />
