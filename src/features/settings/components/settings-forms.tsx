@@ -143,6 +143,7 @@ export function BookingPolicyForm({ settings }: { settings: ShopSettings }) {
     maxDaysAhead: settings.max_days_ahead,
     bufferMin: settings.buffer_min,
     maxActiveBookingsPerPhone: settings.max_active_bookings_per_phone,
+    maxBookingsPerIpHour: settings.max_bookings_per_ip_hour,
     autoConfirm: settings.auto_confirm,
     allowCustomerCancellation: settings.allow_customer_cancellation,
     cancellationMinNoticeMin: settings.cancellation_min_notice_min,
@@ -190,6 +191,11 @@ export function BookingPolicyForm({ settings }: { settings: ShopSettings }) {
           <FieldLabel htmlFor="bp-max">Citas activas por celular</FieldLabel>
           <Input id="bp-max" type="number" min={1} max={50} value={form.maxActiveBookingsPerPhone} onChange={(e) => setForm({ ...form, maxActiveBookingsPerPhone: Number(e.target.value) })} className="h-10" />
           <FieldDescription>Evita que una sola persona acapare la agenda.</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="bp-ip">Reservas por hora desde la misma conexión</FieldLabel>
+          <Input id="bp-ip" type="number" min={1} max={1000} value={form.maxBookingsPerIpHour} onChange={(e) => setForm({ ...form, maxBookingsPerIpHour: Number(e.target.value) })} className="h-10" />
+          <FieldDescription>Frena el abuso. Súbelo si muchos clientes reservan desde el wifi del local.</FieldDescription>
         </Field>
         <Field orientation="horizontal" className="sm:self-center">
           <Switch id="bp-auto" checked={form.autoConfirm} onCheckedChange={(v) => setForm({ ...form, autoConfirm: v })} />

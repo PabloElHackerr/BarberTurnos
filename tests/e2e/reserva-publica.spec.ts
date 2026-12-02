@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { chooseSlot, confirmBooking, fillDetails, goToReview, sql, uniquePhone } from "./helpers";
+import { SLUG, chooseSlot, confirmBooking, fillDetails, goToReview, sql, uniquePhone } from "./helpers";
 
 test("reservar, abrir Mi cita por el enlace privado y cancelar", async ({ page }) => {
   const urls: string[] = [];
@@ -70,4 +70,22 @@ test("si Cloudflare no carga, no se puede reservar y se explica por qué", async
   await page.unroute("https://challenges.cloudflare.com/**");
   await page.getByRole("button", { name: "Reintentar" }).click();
   await goToReview(page);
+});
+
+test("superado el límite por conexión, explica que intente más tarde", async ({ page }) => {
+  await chooseSlot(page);
+  await fillDetails(page, "Primera Reserva");
+  await goToReview(page);
+  await confirmBooking(page);
+
+  sql(`update barbershops set max_bookings_per_ip_hour = 1 where slug = '${SLUG}'`);
+  try {
+    await chooseSlot(page);
+    await fillDetails(page, "Segunda Reserva");
+    await goToReview(page);
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await expect(page.getByText(/demasiadas reservas desde esta conexión/)).toBeVisible();
+  } finally {
+    sql(`update barbershops set max_bookings_per_ip_hour = 1000 where slug = '${SLUG}'`);
+  }
 });

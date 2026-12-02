@@ -58,6 +58,7 @@ export async function saveBookingPolicyAction(input: BookingPolicyInput): Promis
       max_days_ahead: p.maxDaysAhead,
       buffer_min: p.bufferMin,
       max_active_bookings_per_phone: p.maxActiveBookingsPerPhone,
+      max_bookings_per_ip_hour: p.maxBookingsPerIpHour,
       auto_confirm: p.autoConfirm,
       allow_customer_cancellation: p.allowCustomerCancellation,
       cancellation_min_notice_min: p.cancellationMinNoticeMin,

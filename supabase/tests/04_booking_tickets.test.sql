@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(19);
+select plan(25);
 
 insert into barbershops (id, slug, name) values
   ('d0000000-0000-4000-8000-000000000001', 'ticket-shop', 'Ticket Shop'),
@@ -82,6 +82,26 @@ reset role;
 
 select is((select count(*)::int from bookings where barbershop_id = 'd0000000-0000-4000-8000-000000000001'), 2,
   'Los rechazos no guardaron nada');
+
+-- Límite por IP y hora
+update barbershops set max_bookings_per_ip_hour = 2 where id = 'd0000000-0000-4000-8000-000000000001';
+set local role anon;
+select throws_ok($$select pg_temp.book(pg_temp.ticket(), '13:00')$$,
+  'PT429', 'rate_limited', 'Tercera reserva desde la misma conexión: rechazada');
+select lives_ok($$select pg_temp.book(pg_temp.ticket(p_ip => repeat('9', 64)), '13:00')$$,
+  'Otra conexión sí puede reservar');
+reset role;
+update private.used_booking_tickets set used_at = now() - interval '61 minutes' where ticket_id = repeat('c', 32);
+select lives_ok($$select pg_temp.book(pg_temp.ticket(), '14:00')$$, 'Pasada una hora vuelve a poder reservar');
+select throws_ok($$update barbershops set max_bookings_per_ip_hour = 0 where slug = 'ticket-shop'$$,
+  '23514', null, 'El límite no puede ser 0');
+select ok(not has_function_privilege('anon', 'private.enforce_ip_rate_limit(text, public.barbershops)', 'execute'),
+  'El control del límite no es ejecutable desde fuera');
+select ok(has_function_privilege('anon', 'public.create_booking_with_ticket(text, text, uuid, timestamptz, text, text, text, text, uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.create_booking_with_ticket(text, text, uuid, timestamptz, text, text, text, text, uuid)', 'execute'),
+  'Solo anon reserva con ticket');
+delete from private.used_booking_tickets
+where barbershop_id = 'd0000000-0000-4000-8000-000000000001' and ticket_id not in (repeat('c', 32), repeat('d', 32));
 
 -- Limpieza
 update private.used_booking_tickets set used_at = now() - interval '3 hours' where ticket_id = repeat('c', 32);

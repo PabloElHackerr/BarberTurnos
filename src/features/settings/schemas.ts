@@ -31,6 +31,7 @@ export const bookingPolicySchema = z.object({
   maxDaysAhead: z.coerce.number().int().min(1, "Mínimo 1 día").max(365, "Máximo 365 días"),
   bufferMin: z.coerce.number().int().min(0).max(120, "Máximo 120 minutos"),
   maxActiveBookingsPerPhone: z.coerce.number().int().min(1).max(50),
+  maxBookingsPerIpHour: z.coerce.number().int().min(1, "Mínimo 1 reserva por hora").max(1000),
   autoConfirm: z.boolean(),
   allowCustomerCancellation: z.boolean(),
   cancellationMinNoticeMin: z.coerce.number().int().min(0).max(10080),

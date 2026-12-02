@@ -3,7 +3,7 @@
  * firmado por el servidor no se puede reservar.
  */
 import { createClient } from "@supabase/supabase-js";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, afterEach, describe, expect, it } from "vitest";
 
 import { signBookingTicket } from "@/features/booking/ticket";
 
@@ -33,8 +33,9 @@ describe.skipIf(!url || !key)("Ticket de reserva (Supabase local)", () => {
     starts = (slots.data as { starts_at: string }[]).map((s) => s.starts_at).filter((_, i) => i % 2 === 0);
   });
 
-  afterAll(async () => {
-    for (const t of tokens) await anon().rpc("cancel_booking_by_token", { p_token: t });
+  // Cada prueba deja libres sus horas para la siguiente.
+  afterEach(async () => {
+    for (const t of tokens.splice(0)) await anon().rpc("cancel_booking_by_token", { p_token: t });
   });
 
   async function book(ticket: string | null, startsAt: string, client = anon()) {
@@ -87,6 +88,16 @@ describe.skipIf(!url || !key)("Ticket de reserva (Supabase local)", () => {
     const results = await Promise.all(starts.slice(0, 10).map((s) => book(ticket, s)));
     expect(results.filter((r) => !r.error)).toHaveLength(1);
     expect(results.filter((r) => r.error?.message === "ticket_used")).toHaveLength(results.length - 1);
+  });
+
+  it("límite por IP: de 14 reservas simultáneas desde la misma conexión entran exactamente 10", async () => {
+    const ip = `abuso-${Date.now()}`;
+    const results = await Promise.all(starts.slice(0, 14).map((s) => book(testTicket({ ip }), s)));
+    expect(results.filter((r) => !r.error)).toHaveLength(10);
+    expect(results.filter((r) => r.error?.message === "rate_limited")).toHaveLength(4);
+    // Desde otra conexión se sigue pudiendo.
+    const failed = results.findIndex((r) => r.error);
+    expect((await book(testTicket(), starts[failed])).error).toBeNull();
   });
 
   it("si la hora estaba ocupada, el ticket no se gasta y sirve para otra", async () => {
