@@ -142,3 +142,30 @@ test("reservar con el celular de un cliente existente no revela ni cambia sus da
   expect(received).not.toMatch(/Registrada Ficticia|registrada@ejemplo\.test/);
   expect(sql(`select full_name || '|' || email from customers where phone_e164 = '+57${phone}'`)).toBe("Registrada Ficticia|registrada@ejemplo.test");
 });
+
+test("doble toque en «Confirmar reserva»: se guarda una sola", async ({ page }) => {
+  await chooseSlot(page);
+  const phone = await fillDetails(page, "Doble Toque");
+  await goToReview(page);
+  await page.getByRole("button", { name: "Confirmar reserva" }).dblclick();
+  await page.waitForURL(/\/cita\?nueva=1#/);
+  expect(sql(`select count(*) from bookings b join customers c on c.id = b.customer_id where c.phone_e164 = '+57${phone}'`)).toBe("1");
+});
+
+test("se pierde la respuesta después de guardar: reintentar no duplica y explica qué hacer", async ({ page }) => {
+  await chooseSlot(page);
+  const phone = await fillDetails(page, "Respuesta Perdida");
+  await goToReview(page);
+  let lost = false;
+  await page.route("**/reservar/**", async (route) => {
+    if (lost || route.request().method() !== "POST") return route.fallback();
+    lost = true;
+    await route.fetch(); // el servidor guarda la reserva…
+    await route.abort("connectionreset"); // …pero la respuesta no llega al celular
+  });
+  await page.getByRole("button", { name: "Confirmar reserva" }).click();
+  await expect(page.getByText(/Ocurrió un error inesperado/)).toBeVisible();
+  await page.getByRole("button", { name: "Confirmar reserva" }).click();
+  await expect(page.getByText(/ya quedó guardada/)).toBeVisible();
+  expect(sql(`select count(*) from bookings b join customers c on c.id = b.customer_id where c.phone_e164 = '+57${phone}'`)).toBe("1");
+});

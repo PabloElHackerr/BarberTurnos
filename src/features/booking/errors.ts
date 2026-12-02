@@ -32,7 +32,9 @@ export const bookingErrorMessages: Record<BookingErrorCode, string> = {
     "La verificación de seguridad no está disponible y no podemos tomar la reserva ahora. Intenta en unos minutos o comunícate con la barbería.",
   ticket_invalid: "No pudimos verificar tu solicitud. Vuelve a intentarlo.",
   ticket_expired: "La verificación venció. Confirma tus datos de nuevo para continuar.",
-  ticket_used: "Esta verificación ya se usó. Confirma tus datos de nuevo para continuar.",
+  // El ticket solo se gasta al guardar: si ya se usó, la reserva existe aunque se perdiera la respuesta.
+  ticket_used:
+    "Parece que tu reserva ya quedó guardada, pero no pudimos mostrarte la confirmación. Comunícate con la barbería antes de volver a reservar.",
   tickets_not_configured:
     "Las reservas en línea no están disponibles en este momento. Comunícate con la barbería.",
   validation_error: "Revisa los datos ingresados.",
