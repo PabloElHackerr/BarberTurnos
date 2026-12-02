@@ -172,7 +172,6 @@ export function NewBookingDialog({
               time={form.time}
               allowOutsideHours={outside}
               timeZone={timeZone}
-              minDate={today}
               onDateChange={(v) => {
                 set("date", v);
                 set("time", "");

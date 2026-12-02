@@ -17,6 +17,7 @@ const messages: Record<string, string> = {
   invalid_customer_name: "Escribe el nombre completo del cliente.",
   invalid_email: "El correo electrónico no es válido.",
   invalid_start: "Elige la fecha y la hora.",
+  starts_in_past: "No se puede reprogramar una cita a una fecha u hora que ya pasó.",
   booking_already_cancelled: "Esta reserva ya estaba cancelada.",
   booking_completed: "Una cita completada no se puede modificar.",
   notes_too_long: "Las notas son demasiado largas.",

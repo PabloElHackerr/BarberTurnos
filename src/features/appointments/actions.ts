@@ -74,11 +74,26 @@ export async function rescheduleBookingAction(input: RescheduleInput): Promise<A
   if (!parsed.success) return invalid(parsed.error.issues[0].message);
   const d = parsed.data;
 
+  const startsAt = zonedToUtcIso(d.date, d.time, ctx.shop.timezone);
+
   const supabase = await createClient();
+  if (Date.parse(startsAt) < Date.now()) {
+    // Conservar la hora de una cita ya empezada vale (p. ej. para cambiar el servicio).
+    const { data: current, error } = await supabase
+      .from("bookings")
+      .select("starts_at")
+      .eq("id", d.bookingId)
+      .eq("barbershop_id", ctx.shop.id)
+      .maybeSingle();
+    if (error) return adminError(error);
+    if (!current || Date.parse(current.starts_at) !== Date.parse(startsAt)) {
+      return adminError({ message: current ? "starts_in_past" : "booking_not_found" });
+    }
+  }
   const { error } = await supabase.rpc("admin_reschedule_booking", {
     p_booking_id: d.bookingId,
     p_service_id: d.serviceId,
-    p_starts_at: zonedToUtcIso(d.date, d.time, ctx.shop.timezone),
+    p_starts_at: startsAt,
     p_allow_outside_hours: d.allowOutsideHours,
   });
   if (error) return adminError(error);

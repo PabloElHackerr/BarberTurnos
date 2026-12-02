@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { callAction } from "@/lib/call-action";
 import { formatTime } from "@/lib/format";
-import { utcToZoned } from "@/lib/dates";
+import { todayYmd, utcToZoned } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 import { getFreeSlotsAction } from "../actions";
@@ -19,7 +19,8 @@ type Props = {
   time: string;
   allowOutsideHours: boolean;
   timeZone: string;
-  minDate: string;
+  /** Primera fecha elegible; sin ella se admiten fechas pasadas (registro de clientes sin cita). */
+  minDate?: string;
   onDateChange: (date: string) => void;
   onTimeChange: (time: string) => void;
   onAllowOutsideHoursChange: (value: boolean) => void;
@@ -93,7 +94,9 @@ export function SlotPicker(props: Props) {
             <p className="text-sm text-destructive">No se pudieron cargar los horarios. Intenta de nuevo.</p>
           ) : options.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No hay horarios libres ese día. Prueba otra fecha o activa “Fuera del horario”.
+              {date < todayYmd(timeZone)
+                ? "Esa fecha ya pasó. Para registrar una cita ya atendida, activa “Fuera del horario” y escribe la hora."
+                : "No hay horarios libres ese día. Prueba otra fecha o activa “Fuera del horario”."}
             </p>
           ) : (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
