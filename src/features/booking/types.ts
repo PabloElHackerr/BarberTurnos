@@ -107,6 +107,8 @@ export type BookingErrorCode =
   | "booking_completed"
   | "booking_already_cancelled"
   | "booking_not_cancellable"
+  | "captcha_failed"
+  | "captcha_unavailable"
   | "ticket_invalid"
   | "ticket_expired"
   | "ticket_used"

@@ -1,7 +1,8 @@
 /**
  * SOLO Supabase LOCAL. Genera (si falta) BOOKING_TICKET_SECRET en .env.local y lo
  * guarda en el Vault de la base local. Nunca imprime el secreto ni lo pasa como
- * argumento de un proceso. Se ejecuta solo después de `npm run db:reset`.
+ * argumento de un proceso. También añade las claves de PRUEBA públicas de Turnstile si faltan.
+ * Se ejecuta solo después de `npm run db:reset`.
  */
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -25,6 +26,16 @@ if (!secret) {
     { mode: 0o600 },
   );
   console.log(`BOOKING_TICKET_SECRET generado en ${ENV_FILE}.`);
+}
+
+const testKeys = {
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+  TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+};
+for (const [name, value] of Object.entries(testKeys)) {
+  if (!new RegExp(`^${name}=.`, "m").test(readFileSync(ENV_FILE, "utf8"))) {
+    appendFileSync(ENV_FILE, `${name}=${value}\n`);
+  }
 }
 
 // `secret` es hexadecimal (validado arriba): es seguro dentro del SQL.

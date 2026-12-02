@@ -22,6 +22,9 @@ export const bookingErrorMessages: Record<BookingErrorCode, string> = {
   booking_completed: "Esta cita ya fue atendida y no se puede cancelar.",
   booking_already_cancelled: "Esta reserva ya estaba cancelada.",
   booking_not_cancellable: "Esta reserva ya no se puede cancelar.",
+  captcha_failed: "No pudimos comprobar que eres una persona. Inténtalo de nuevo.",
+  captcha_unavailable:
+    "La verificación de seguridad no está disponible y no podemos tomar la reserva ahora. Intenta en unos minutos o comunícate con la barbería.",
   ticket_invalid: "No pudimos verificar tu solicitud. Vuelve a intentarlo.",
   ticket_expired: "La verificación venció. Confirma tus datos de nuevo para continuar.",
   ticket_used: "Esta verificación ya se usó. Confirma tus datos de nuevo para continuar.",

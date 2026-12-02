@@ -16,7 +16,8 @@
     "db:secrets": "node scripts/sync-local-secrets.mjs",
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
-    "test:integration": "vitest run --config vitest.integration.config.mts"
+    "test:integration": "vitest run --config vitest.integration.config.mts",
+    "test:e2e": "npm run db:reset && playwright test"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -50,6 +51,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.4",
     "@types/qrcode": "^1.5.6",

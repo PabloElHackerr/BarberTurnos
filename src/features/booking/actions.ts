@@ -4,15 +4,20 @@
  * Server Actions del flujo público. Son endpoints públicos: validan la entrada
  * y delegan en funciones de la base de datos que vuelven a validar todo.
  */
+import { isIP } from "node:net";
+
+import { TURNSTILE_DUMMY_TOKEN, verifyTurnstile } from "@/features/captcha/verify";
 import { getClientIp } from "@/lib/client-ip";
 import { serverEnv } from "@/lib/server-env";
 import { createPublicClient } from "@/lib/supabase/public";
 
+import { BOOKING_CAPTCHA_ACTION } from "./captcha-action";
 import { bookingError } from "./errors";
-import { availabilityQuerySchema, cancelTokenSchema, createBookingSchema, ymdSchema } from "./schemas";
+import { availabilityQuerySchema, cancelTokenSchema, slugSchema, ymdSchema } from "./schemas";
 import * as service from "./service";
 import type { CreateBookingInput } from "./schemas";
 import { signBookingTicket } from "./ticket";
+import type { ActionResult } from "./types";
 
 export async function getAvailableDatesAction(input: {
   slug: string;
@@ -33,13 +38,35 @@ export async function getAvailableSlotsAction(input: { slug: string; serviceId: 
   return service.fetchAvailableSlots(createPublicClient(), { ...parsed.data, date: input.date });
 }
 
-export async function createBookingAction(input: CreateBookingInput) {
-  const parsed = createBookingSchema.safeParse(input);
-  if (!parsed.success) return bookingError("validation_error");
-  const ticket = signBookingTicket(serverEnv().BOOKING_TICKET_SECRET, {
-    slug: parsed.data.slug,
-    ip: await getClientIp(),
+/** Valida Turnstile y entrega un ticket firmado: autoriza UNA reserva durante 10 minutos. */
+export async function requestBookingTicketAction(input: {
+  slug: string;
+  captchaToken: string;
+}): Promise<ActionResult<{ ticket: string }>> {
+  const slug = slugSchema.safeParse(input.slug);
+  if (!slug.success || typeof input.captchaToken !== "string") return bookingError("validation_error");
+
+  const env = serverEnv();
+  const ip = await getClientIp();
+  const result = await verifyTurnstile({
+    secret: env.TURNSTILE_SECRET_KEY,
+    token: input.captchaToken,
+    action: BOOKING_CAPTCHA_ACTION,
+    ip: isIP(ip) ? ip : undefined,
   });
+  if (result !== "ok") return bookingError(result === "failed" ? "captcha_failed" : "captcha_unavailable");
+
+  const ticket = signBookingTicket(env.BOOKING_TICKET_SECRET, {
+    slug: slug.data,
+    ip,
+    // El token de las claves de prueba es siempre el mismo: con él, el id debe ser aleatorio.
+    captchaToken: input.captchaToken === TURNSTILE_DUMMY_TOKEN ? undefined : input.captchaToken,
+  });
+  return { ok: true, data: { ticket } };
+}
+
+export async function createBookingAction(input: CreateBookingInput, ticket: string) {
+  if (typeof ticket !== "string") return bookingError("ticket_invalid");
   return service.createBooking(createPublicClient(), input, ticket);
 }
 

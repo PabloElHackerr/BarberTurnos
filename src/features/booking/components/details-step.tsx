@@ -2,19 +2,22 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { TurnstileWidget } from "@/features/captcha/turnstile-widget";
 
+import { BOOKING_CAPTCHA_ACTION } from "../captcha-action";
 import { customerDetailsSchema, type CustomerDetails, type CustomerDetailsInput } from "../schemas";
 
 type Props = {
   defaultValues: CustomerDetails | null;
   isChecking: boolean;
   serverError: string | null;
-  onSubmit: (values: CustomerDetails) => void;
+  onSubmit: (values: CustomerDetails, captchaToken: string) => Promise<void>;
 };
 
 /** Nombre, celular y correo opcional. Sin cuentas ni contraseñas. */
@@ -25,9 +28,18 @@ export function DetailsStep({ defaultValues, isChecking, serverError, onSubmit }
     mode: "onTouched",
   });
   const { errors } = form.formState;
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaRound, setCaptchaRound] = useState(0);
+
+  async function submit(values: CustomerDetails) {
+    if (!captchaToken) return;
+    await onSubmit(values, captchaToken);
+    // Si seguimos en este paso hubo un error y el token ya se gastó: pedir otro.
+    setCaptchaRound((n) => n + 1);
+  }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
+    <form onSubmit={form.handleSubmit(submit)} noValidate className="flex flex-col gap-6">
       <FieldGroup>
         <Field data-invalid={!!errors.fullName}>
           <FieldLabel htmlFor="fullName">Nombre completo</FieldLabel>
@@ -81,17 +93,19 @@ export function DetailsStep({ defaultValues, isChecking, serverError, onSubmit }
         </Field>
       </FieldGroup>
 
+      <TurnstileWidget key={captchaRound} action={BOOKING_CAPTCHA_ACTION} onToken={setCaptchaToken} />
+
       {serverError && (
         <p role="alert" className="text-sm text-destructive">
           {serverError}
         </p>
       )}
 
-      <Button type="submit" size="lg" className="h-12 text-base" disabled={isChecking}>
+      <Button type="submit" size="lg" className="h-12 text-base" disabled={isChecking || !captchaToken}>
         {isChecking ? (
           <>
             <Loader2 className="animate-spin" aria-hidden />
-            Verificando horario…
+            Verificando…
           </>
         ) : (
           "Revisar reserva"

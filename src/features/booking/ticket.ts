@@ -31,8 +31,22 @@ export function hashIp(secret: string, ip: string): string {
   return hmac(secret, `ip:${ipBucket(ip)}`);
 }
 
-export function signBookingTicket(secret: string, params: { slug: string; ip: string; issuedAt?: Date }): string {
+type TicketParams = {
+  slug: string;
+  ip: string;
+  issuedAt?: Date;
+  /**
+   * Token de Turnstile que originó el ticket. Cloudflare puede aprobar dos veces el mismo
+   * token si llegan casi a la vez; derivar de él el id garantiza una sola reserva.
+   */
+  captchaToken?: string;
+};
+
+export function signBookingTicket(secret: string, params: TicketParams): string {
+  const id = params.captchaToken
+    ? hmac(secret, `captcha:${params.captchaToken}`).slice(0, 32)
+    : randomBytes(16).toString("hex");
   const issuedAt = Math.floor((params.issuedAt ?? new Date()).getTime() / 1000);
-  const payload = ["v1", params.slug, issuedAt, randomBytes(16).toString("hex"), hashIp(secret, params.ip)].join(".");
+  const payload = ["v1", params.slug, issuedAt, id, hashIp(secret, params.ip)].join(".");
   return `${payload}.${hmac(secret, payload)}`;
 }

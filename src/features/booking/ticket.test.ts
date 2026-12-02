@@ -23,6 +23,12 @@ describe("signBookingTicket", () => {
   });
 });
 
+it("el mismo token de Turnstile produce siempre el mismo id de ticket", () => {
+  const id = (captchaToken: string) => signBookingTicket(SECRET, { slug: "x", ip: "1", captchaToken }).split(".")[3];
+  expect(id("abc")).toBe(id("abc"));
+  expect(id("abc")).not.toBe(id("abd"));
+});
+
 describe("IP", () => {
   it("el hash depende del secreto", () => {
     expect(hashIp(SECRET, "1.2.3.4")).not.toBe(hashIp("b".repeat(64), "1.2.3.4"));
