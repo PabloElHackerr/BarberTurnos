@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { callAction } from "@/lib/call-action";
 import { formatMinutesSpan } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 
@@ -24,7 +25,7 @@ function useSave() {
   function save(fn: () => Promise<{ ok: boolean; error?: string }>, success: string) {
     setError(null);
     startTransition(async () => {
-      const result = await fn();
+      const result = await callAction(fn());
       if (!result.ok) {
         setError(result.error ?? "No se pudo guardar.");
         return;

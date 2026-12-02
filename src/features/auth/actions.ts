@@ -1,14 +1,17 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { routes } from "@/config/site";
+import { serverEnv } from "@/lib/server-env";
 import { createClient } from "@/lib/supabase/server";
 
+import { ACTIVE_SHOP_COOKIE, signActiveShop } from "./active-shop";
 import { passwordPairSchema, recoveryTokenSchema } from "./password";
 import { safeNext } from "./redirect";
-import { getSessionUser } from "./session";
+import { getSessionUser, requireAdminContext } from "./session";
 
 const CAPTCHA_ERROR = "No pudimos comprobar que eres una persona. Inténtalo de nuevo.";
 const TOO_MANY = "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.";
@@ -61,6 +64,22 @@ export async function signOutAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect(routes.login);
+}
+
+/** Cambia la barbería activa. Solo entre las que el usuario es miembro. */
+export async function switchShopAction(formData: FormData) {
+  const ctx = await requireAdminContext();
+  const shop = ctx.shops.find((s) => s.id === formData.get("shopId"));
+  if (shop) {
+    (await cookies()).set(ACTIVE_SHOP_COOKIE, signActiveShop(serverEnv().BOOKING_TICKET_SECRET, ctx.user.id, shop.id), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+  redirect(routes.admin);
 }
 
 export type RecoveryState = { error: string | null; sent: boolean };

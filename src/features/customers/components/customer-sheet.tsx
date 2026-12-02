@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/features/admin/components/status-badge";
+import { callAction } from "@/lib/call-action";
 import { formatCurrency, formatInTimeZone, formatTime } from "@/lib/format";
 import { formatPhone, whatsappLink } from "@/lib/phone";
 
@@ -40,7 +41,7 @@ export function CustomerSheet({ customer, bookings, consent, timeZone, currency 
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await updateCustomerAction({ id: customer.id, ...form });
+      const result = await callAction(updateCustomerAction({ id: customer.id, ...form }));
       if (!result.ok) {
         setError(result.error);
         return;

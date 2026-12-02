@@ -11,9 +11,9 @@ import {
   getAvailableSlotsAction,
   requestBookingTicketAction,
 } from "../actions";
-import { bookingError, bookingErrorMessages } from "../errors";
+import { bookingErrorMessages, safely } from "../errors";
 import type { CustomerDetails } from "../schemas";
-import type { ActionResult, AvailableSlot, BookingErrorCode, PublicBarbershop, PublicService } from "../types";
+import type { AvailableSlot, BookingErrorCode, PublicBarbershop, PublicService } from "../types";
 import { monthRange, todayInTimeZone } from "../utils";
 
 export type BookingStep = "service" | "datetime" | "details" | "review";
@@ -31,15 +31,6 @@ const detailsErrorCodes = new Set<BookingErrorCode>(["invalid_phone", "invalid_c
 
 /** La verificación ya no sirve: hay que volver a "Tus datos" para obtener otra. */
 const ticketErrorCodes = new Set<BookingErrorCode>(["ticket_invalid", "ticket_expired", "ticket_used"]);
-
-/** Sin conexión (o con el servidor caído) una Server Action lanza: se convierte en un error con mensaje. */
-async function safely<T>(request: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-  try {
-    return await request;
-  } catch {
-    return bookingError("unexpected_error");
-  }
-}
 
 type Loadable<T> = { status: "idle" | "loading" | "ready" | "error"; data: T; error?: string };
 

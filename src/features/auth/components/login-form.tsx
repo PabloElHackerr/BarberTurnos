@@ -9,6 +9,8 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { TurnstileWidget } from "@/features/captcha/turnstile-widget";
 
+import { safeFormAction } from "@/lib/call-action";
+
 import { signInAction, type LoginState } from "../actions";
 import { FormError } from "./password-fields";
 
@@ -17,7 +19,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
   const [round, setRound] = useState(0);
   const [state, formAction, isPending] = useActionState<LoginState, FormData>(
     async (prev, formData) => {
-      const next = await signInAction(prev, formData);
+      const next = await safeFormAction(signInAction)(prev, formData);
       setRound((n) => n + 1); // el token ya se gastó: pedir otro
       return next;
     },

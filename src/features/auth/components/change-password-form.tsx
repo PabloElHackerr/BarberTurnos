@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
+import { safeFormAction } from "@/lib/call-action";
+
 import { changePasswordAction, type PasswordState } from "../actions";
 import { FormError, NewPasswordFields } from "./password-fields";
 
 export function ChangePasswordForm({ email }: { email: string }) {
-  const [state, formAction, isPending] = useActionState<PasswordState, FormData>(changePasswordAction, { error: null });
+  const [state, formAction, isPending] = useActionState<PasswordState, FormData>(safeFormAction(changePasswordAction), { error: null });
 
   return (
     <form action={formAction} className="flex flex-col gap-5 rounded-xl border p-5">

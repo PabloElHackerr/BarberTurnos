@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { cancelBookingAction } from "../actions";
+import { safely } from "../errors";
 
 /** Cancela la cita con el token privado (sin iniciar sesión). */
 type Props = { token: string; deadlineText: string; onCancelled: () => void | Promise<void> };
@@ -32,7 +33,7 @@ export function CancelBookingButton({ token, deadlineText, onCancelled }: Props)
   function cancel() {
     setError(null);
     startTransition(async () => {
-      const result = await cancelBookingAction({ token, reason });
+      const result = await safely(cancelBookingAction({ token, reason }));
       if (!result.ok) {
         setError(result.message);
         return;

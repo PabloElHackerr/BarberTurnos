@@ -11,6 +11,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { callAction } from "@/lib/call-action";
 import { formatCurrency, formatDuration } from "@/lib/format";
 import { normalizePhone } from "@/lib/phone";
 
@@ -97,7 +98,7 @@ export function NewBookingDialog({
       return;
     }
     startTransition(async () => {
-      const result = await createManualBookingAction({ ...form, allowOutsideHours: outside });
+      const result = await callAction(createManualBookingAction({ ...form, allowOutsideHours: outside }));
       if (!result.ok) {
         setError(result.error);
         return;

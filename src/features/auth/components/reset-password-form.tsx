@@ -7,6 +7,8 @@ import { useActionState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 
+import { safeFormAction } from "@/lib/call-action";
+
 import { resetPasswordAction, type PasswordState } from "../actions";
 import { recoveryTokenSchema } from "../password";
 import { FormError, NewPasswordFields } from "./password-fields";
@@ -23,7 +25,7 @@ export function ResetPasswordForm() {
     () => window.location.hash.slice(1),
     () => null,
   );
-  const [state, formAction, isPending] = useActionState<PasswordState, FormData>(resetPasswordAction, { error: null });
+  const [state, formAction, isPending] = useActionState<PasswordState, FormData>(safeFormAction(resetPasswordAction), { error: null });
 
   if (token === null) return null;
   const requestAnother = (

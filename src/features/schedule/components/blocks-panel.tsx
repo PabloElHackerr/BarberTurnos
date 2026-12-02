@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { callAction } from "@/lib/call-action";
 import { formatInTimeZone, formatTime } from "@/lib/format";
 import { utcToZoned } from "@/lib/dates";
 
@@ -39,14 +40,14 @@ export function BlocksPanel({ blocks, timeZone, today }: { blocks: TimeBlock[]; 
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await createBlockAction({
+      const result = await callAction(createBlockAction({
         date: form.date,
         endDate: form.allDay && form.endDate ? form.endDate : undefined,
         allDay: form.allDay,
         startTime: form.allDay ? undefined : form.startTime,
         endTime: form.allDay ? undefined : form.endTime,
         reason: form.reason,
-      });
+      }));
       if (!result.ok) {
         setError(result.error);
         return;
@@ -67,7 +68,7 @@ export function BlocksPanel({ blocks, timeZone, today }: { blocks: TimeBlock[]; 
   function remove(id: string) {
     setDeleting(id);
     startTransition(async () => {
-      const result = await deleteBlockAction({ id });
+      const result = await callAction(deleteBlockAction({ id }));
       setDeleting(null);
       if (!result.ok) toast.error(result.error);
       else {

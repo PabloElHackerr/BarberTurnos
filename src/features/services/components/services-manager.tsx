@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { callAction } from "@/lib/call-action";
 import { formatCurrency, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,7 @@ export function ServicesManager({ services, currency }: { services: AdminService
 
   function toggle(s: AdminService, value: boolean) {
     startTransition(async () => {
-      const result = await setServiceActiveAction(s.id, value);
+      const result = await callAction(setServiceActiveAction(s.id, value));
       if (!result.ok) toast.error(result.error);
       else {
         toast.success(value ? `${s.name} ya se puede reservar` : `${s.name} quedó oculto de la página de reservas`);
@@ -46,7 +47,7 @@ export function ServicesManager({ services, currency }: { services: AdminService
     if (!s) return;
     setArchiving(null);
     startTransition(async () => {
-      const result = await archiveServiceAction(s.id);
+      const result = await callAction(archiveServiceAction(s.id));
       if (!result.ok) toast.error(result.error);
       else {
         toast.success(`${s.name} eliminado`);

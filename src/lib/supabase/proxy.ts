@@ -41,15 +41,19 @@ export async function updateSession(request: NextRequest) {
   const isAuthenticated = Boolean(data?.claims?.sub);
   const { pathname } = request.nextUrl;
 
-  if (!isAuthenticated && pathname.startsWith(ADMIN_PREFIX)) {
+  // Las Server Actions gestionan solas la sesión vencida (requireAdminContext): un 307 rompería
+  // su respuesta y el usuario vería un error en lugar del login.
+  const isAction = request.headers.has("next-action");
+
+  if (!isAuthenticated && !isAction && pathname.startsWith(ADMIN_PREFIX)) {
     const url = request.nextUrl.clone();
     url.pathname = LOGIN_PATH;
     url.search = "";
-    url.searchParams.set("next", pathname);
+    url.searchParams.set("next", pathname + request.nextUrl.search);
     return redirectWithCookies(url, response);
   }
 
-  if (isAuthenticated && pathname === LOGIN_PATH) {
+  if (isAuthenticated && !isAction && pathname === LOGIN_PATH) {
     const url = request.nextUrl.clone();
     url.pathname = ADMIN_PREFIX;
     url.search = "";

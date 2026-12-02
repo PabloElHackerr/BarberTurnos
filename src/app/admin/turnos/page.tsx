@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { HydratedFieldset } from "@/components/hydrated-fieldset";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/features/admin/components/page-header";
 import { BookingDetailSheet } from "@/features/appointments/components/booking-detail-sheet";
@@ -55,7 +56,9 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/t
         }
       />
 
-      <BookingFilters initial={{ q: filters.q, estado: filters.estado, desde: filters.desde, hasta: filters.hasta }} />
+      <HydratedFieldset>
+        <BookingFilters initial={{ q: filters.q, estado: filters.estado, desde: filters.desde, hasta: filters.hasta }} />
+      </HydratedFieldset>
 
       <BookingsList
         bookings={list.items}

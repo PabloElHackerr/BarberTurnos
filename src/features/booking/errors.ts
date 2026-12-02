@@ -1,4 +1,4 @@
-import type { BookingErrorCode } from "./types";
+import type { ActionResult, BookingErrorCode } from "./types";
 
 /** Mensajes para el cliente final. Nunca se muestran detalles técnicos. */
 export const bookingErrorMessages: Record<BookingErrorCode, string> = {
@@ -49,4 +49,13 @@ export function toBookingErrorCode(error: { message?: string } | null | undefine
 
 export function bookingError(code: BookingErrorCode) {
   return { ok: false as const, code, message: bookingErrorMessages[code] };
+}
+
+/** Sin conexión (o con el servidor caído) una Server Action lanza: se convierte en un error con mensaje. */
+export async function safely<T>(request: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  try {
+    return await request;
+  } catch {
+    return bookingError("unexpected_error");
+  }
 }

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { callAction } from "@/lib/call-action";
 import { formatClock } from "@/lib/format";
 
 import { deleteOverrideAction, saveOverrideAction } from "../actions";
@@ -32,7 +33,7 @@ export function OverridesPanel({ overrides, today, editable }: { overrides: Sche
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await saveOverrideAction(form);
+      const result = await callAction(saveOverrideAction(form));
       if (!result.ok) {
         setError(result.error);
         return;
@@ -53,7 +54,7 @@ export function OverridesPanel({ overrides, today, editable }: { overrides: Sche
 
   function remove(id: string) {
     startTransition(async () => {
-      const result = await deleteOverrideAction({ id });
+      const result = await callAction(deleteOverrideAction({ id }));
       if (!result.ok) toast.error(result.error);
       else {
         toast.success("Se restableció el horario normal de ese día");

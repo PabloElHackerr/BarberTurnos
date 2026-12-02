@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { callAction } from "@/lib/call-action";
 import { formatTime } from "@/lib/format";
 import { utcToZoned } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -46,7 +47,7 @@ export function SlotPicker(props: Props) {
   useEffect(() => {
     if (!serviceId || !date) return;
     let active = true;
-    getFreeSlotsAction({ serviceId, date }).then((result) => {
+    callAction(getFreeSlotsAction({ serviceId, date })).then((result) => {
       if (!active) return;
       const times = result.ok ? result.data.map((iso) => utcToZoned(iso, timeZone).hhmm) : [];
       setSlots(result.ok ? { key, status: "ready", times } : { key, status: "error", times: [] });

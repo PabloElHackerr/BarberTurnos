@@ -1,4 +1,4 @@
-import { KeyRound, LogOut } from "lucide-react";
+import { KeyRound, LogOut, Store } from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { signOutAction } from "@/features/auth/actions";
+import { signOutAction, switchShopAction } from "@/features/auth/actions";
 import type { AdminContext } from "@/features/auth/session";
 
 const roleLabels = { owner: "Dueño", admin: "Administrador", staff: "Barbero" } as const;
@@ -39,6 +39,20 @@ export function UserMenu({ ctx }: { ctx: AdminContext }) {
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {ctx.shops
+          .filter((s) => s.id !== ctx.shop.id)
+          .map((s) => (
+            <form key={s.id} action={switchShopAction}>
+              <input type="hidden" name="shopId" value={s.id} />
+              <DropdownMenuItem asChild>
+                <button type="submit" className="w-full">
+                  <Store aria-hidden />
+                  <span className="truncate">Cambiar a {s.name}</span>
+                </button>
+              </DropdownMenuItem>
+            </form>
+          ))}
+        {ctx.shops.length > 1 && <DropdownMenuSeparator />}
         <DropdownMenuItem asChild>
           <Link href="/admin/cuenta">
             <KeyRound aria-hidden />

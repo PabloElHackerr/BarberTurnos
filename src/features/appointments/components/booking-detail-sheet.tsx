@@ -23,6 +23,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/features/admin/components/status-badge";
 import { availableTransitions, statusLabels, type BookingStatus } from "@/features/admin/status";
+import { callAction } from "@/lib/call-action";
 import { todayYmd, utcToZoned } from "@/lib/dates";
 import { formatCurrency, formatDuration, formatInTimeZone, formatLongDate, formatTime } from "@/lib/format";
 import { formatPhone, whatsappLink } from "@/lib/phone";
@@ -120,7 +121,7 @@ export function BookingDetailSheet({ booking, events, services, timeZone, curren
   function run(key: string, fn: () => Promise<{ ok: boolean; error?: string }>, success: string) {
     setPendingAction(key);
     startTransition(async () => {
-      const result = await fn();
+      const result = await callAction(fn());
       setPendingAction(null);
       if (!result.ok) {
         toast.error(result.error ?? "No se pudo completar la acción.");
@@ -152,7 +153,7 @@ export function BookingDetailSheet({ booking, events, services, timeZone, curren
     }
     setPendingAction("reschedule");
     startTransition(async () => {
-      const result = await rescheduleBookingAction({ bookingId: booking.id, ...resForm, allowOutsideHours: resOutside });
+      const result = await callAction(rescheduleBookingAction({ bookingId: booking.id, ...resForm, allowOutsideHours: resOutside }));
       setPendingAction(null);
       if (!result.ok) {
         setResError(result.error);
@@ -168,7 +169,7 @@ export function BookingDetailSheet({ booking, events, services, timeZone, curren
     setConfirmRelink(false);
     setPendingAction("relink");
     startTransition(async () => {
-      const result = await regenerateLinkAction({ bookingId: booking.id });
+      const result = await callAction(regenerateLinkAction({ bookingId: booking.id }));
       setPendingAction(null);
       if (!result.ok) {
         toast.error(result.error);

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { HydratedFieldset } from "@/components/hydrated-fieldset";
 import { PageHeader } from "@/features/admin/components/page-header";
 import { canManage, requireAdminContext } from "@/features/auth/session";
 import { BookingPolicyForm, ShopProfileForm } from "@/features/settings/components/settings-forms";
@@ -25,12 +26,16 @@ export default async function SettingsPage() {
       </section>
       <section aria-labelledby="policy-heading" className="flex flex-col gap-3">
         <h2 id="policy-heading" className="font-medium">Reglas de reserva</h2>
-        <BookingPolicyForm settings={settings} />
+        <HydratedFieldset>
+          <BookingPolicyForm settings={settings} />
+        </HydratedFieldset>
       </section>
       <section aria-labelledby="profile-heading" className="flex flex-col gap-3">
         <h2 id="profile-heading" className="font-medium">Datos de la barbería</h2>
         <p className="-mt-1 text-sm text-muted-foreground">Se muestran en tu página de reservas.</p>
-        <ShopProfileForm settings={settings} />
+        <HydratedFieldset>
+          <ShopProfileForm settings={settings} />
+        </HydratedFieldset>
       </section>
     </div>
   );

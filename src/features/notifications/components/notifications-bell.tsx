@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { callAction } from "@/lib/call-action";
 import { subscribeAsUser } from "@/lib/supabase/realtime";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +60,7 @@ export function NotificationsBell({ barbershopId, initial, initialUnread }: Prop
 
   function markAllRead() {
     startTransition(async () => {
-      const result = await markAllNotificationsReadAction();
+      const result = await callAction(markAllNotificationsReadAction());
       if (!result.ok) toast.error(result.error);
       setLive([]);
     });

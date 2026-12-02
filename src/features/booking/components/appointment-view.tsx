@@ -34,21 +34,29 @@ const readHash = () => decodeURIComponent(window.location.hash.slice(1));
 const serverHash = () => null;
 
 type Props = { slug: string; shopName: string; siteUrl: string; isNew: boolean };
-type State = { status: "loading" } | { status: "not_found" } | { status: "ready"; booking: BookingDetails };
+type State =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "not_found" } | { status: "ready"; booking: BookingDetails };
 
 /** "Mi cita": confirmación, enlace privado y cancelación. */
 export function AppointmentView({ slug, shopName, siteUrl, isNew }: Props) {
   const token = useSyncExternalStore(subscribeHash, readHash, serverHash);
-  const [result, setResult] = useState<{ token: string; reload: number; booking: BookingDetails | null } | null>(null);
+  const [result, setResult] = useState<{ token: string; reload: number; booking: BookingDetails | "error" | null } | null>(null);
   const [reload, setReload] = useState(0);
   const validToken = token !== null && cancelTokenSchema.safeParse(token).success;
 
   useEffect(() => {
     if (!validToken || token === null) return;
     let active = true;
-    getBookingByTokenAction({ token }).then((booking) => {
-      if (active) setResult({ token, reload, booking });
-    });
+    getBookingByTokenAction({ token }).then(
+      (booking) => {
+        if (active) setResult({ token, reload, booking });
+      },
+      () => {
+        if (active) setResult({ token, reload, booking: "error" });
+      },
+    );
     return () => {
       active = false;
     };
@@ -62,7 +70,9 @@ export function AppointmentView({ slug, shopName, siteUrl, isNew }: Props) {
         ? { status: "not_found" }
         : !result || result.token !== token
           ? { status: "loading" }
-          : result.booking && result.booking.barbershop.slug === slug
+          : result.booking === "error"
+            ? { status: "error" }
+            : result.booking && result.booking.barbershop.slug === slug
             ? { status: "ready", booking: result.booking }
             : { status: "not_found" };
 
@@ -70,6 +80,20 @@ export function AppointmentView({ slug, shopName, siteUrl, isNew }: Props) {
     return (
       <main className="flex flex-1 items-center justify-center px-6 py-16" aria-busy="true">
         <Loader2 className="size-6 animate-spin text-primary" aria-label="Cargando tu cita" />
+      </main>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <main className="flex flex-1 items-center justify-center px-6 py-16">
+        <div role="alert" className="flex max-w-sm flex-col items-center gap-4 text-center">
+          <h1 className="font-heading text-2xl font-semibold">No pudimos consultar tu cita</h1>
+          <p className="text-muted-foreground">Tu reserva no cambió. Revisa tu conexión e inténtalo de nuevo.</p>
+          <Button variant="outline" onClick={() => setReload((n) => n + 1)}>
+            Reintentar
+          </Button>
+        </div>
       </main>
     );
   }

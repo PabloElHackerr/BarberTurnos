@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
+import { callAction } from "@/lib/call-action";
 import { createServiceAction, updateServiceAction } from "../actions";
 import type { AdminService } from "../queries";
 
@@ -34,7 +35,7 @@ export function ServiceFormDialog({ open, onOpenChange, service }: Props) {
     setError(null);
     const input = { ...form, price: form.price.replace(/\D/g, ""), durationMin: form.durationMin };
     startTransition(async () => {
-      const result = service ? await updateServiceAction(service.id, input) : await createServiceAction(input);
+      const result = service ? await callAction(updateServiceAction(service.id, input)) : await callAction(createServiceAction(input));
       if (!result.ok) {
         setError(result.error);
         return;

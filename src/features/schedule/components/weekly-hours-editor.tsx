@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { callAction } from "@/lib/call-action";
 import { weekdayLong } from "@/lib/format";
 
 import { saveWeeklyHoursAction } from "../actions";
@@ -44,7 +45,7 @@ export function WeeklyHoursEditor({ initial, editable }: { initial: WorkingHour[
       return;
     }
     startTransition(async () => {
-      const result = await saveWeeklyHoursAction(parsed.data);
+      const result = await callAction(saveWeeklyHoursAction(parsed.data));
       if (!result.ok) {
         setError(result.error);
         return;

@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { routes } from "@/config/site";
 import { TurnstileWidget } from "@/features/captcha/turnstile-widget";
 
+import { safeFormAction } from "@/lib/call-action";
+
 import { requestRecoveryAction, type RecoveryState } from "../actions";
 import { FormError } from "./password-fields";
 
@@ -18,7 +20,7 @@ export function RecoveryForm() {
   const [round, setRound] = useState(0);
   const [state, formAction, isPending] = useActionState<RecoveryState, FormData>(
     async (prev, formData) => {
-      const next = await requestRecoveryAction(prev, formData);
+      const next = await safeFormAction(requestRecoveryAction)(prev, formData);
       setRound((n) => n + 1); // el token ya se gastó
       return next;
     },

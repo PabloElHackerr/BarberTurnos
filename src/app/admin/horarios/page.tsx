@@ -1,3 +1,4 @@
+import { HydratedFieldset } from "@/components/hydrated-fieldset";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/features/admin/components/page-header";
 import { canManage, requireAdminContext } from "@/features/auth/session";
@@ -31,13 +32,19 @@ export default async function SchedulePage({ searchParams }: PageProps<"/admin/h
           <TabsTrigger value="especiales">Festivos</TabsTrigger>
         </TabsList>
         <TabsContent value="semanal">
-          <WeeklyHoursEditor initial={hours} editable={manager} />
+          <HydratedFieldset>
+            <WeeklyHoursEditor initial={hours} editable={manager} />
+          </HydratedFieldset>
         </TabsContent>
         <TabsContent value="bloqueos">
-          <BlocksPanel blocks={blocks} timeZone={ctx.shop.timezone} today={today} />
+          <HydratedFieldset>
+            <BlocksPanel blocks={blocks} timeZone={ctx.shop.timezone} today={today} />
+          </HydratedFieldset>
         </TabsContent>
         <TabsContent value="especiales">
-          <OverridesPanel overrides={overrides} today={today} editable={manager} />
+          <HydratedFieldset>
+            <OverridesPanel overrides={overrides} today={today} editable={manager} />
+          </HydratedFieldset>
         </TabsContent>
       </Tabs>
     </div>
