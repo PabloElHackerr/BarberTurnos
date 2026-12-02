@@ -39,6 +39,23 @@ Cómo se protegen los datos y qué falta antes de salir a producción.
 Crear el secreto en la nube (Fase 8): `openssl rand -hex 32`, y guardarlo en Supabase → Vault con el
 nombre `booking_ticket_secret` y en Vercel. Nunca en el chat ni en el repositorio.
 
+### Límite por conexión y conexiones compartidas
+
+- Cuenta las reservas públicas **creadas** en los últimos 60 minutos desde la misma conexión en esa
+  barbería. Con el valor normal (10), la número 11 se rechaza con `rate_limited` y no se guarda.
+- Una reserva cancelada después sigue contando. Las consultas, los intentos fallidos y las reservas
+  manuales no cuentan.
+- **Varias personas en la misma conexión comparten el cupo**: el wifi del local, una familia, una
+  oficina, o clientes de un operador móvil que sale a internet con una misma IP. El sistema no puede
+  distinguirlas, así que una persona legítima puede quedar bloqueada.
+- Qué ve el cliente: "Se hicieron demasiadas reservas desde esta conexión. Intenta más tarde o
+  comunícate con la barbería."
+- Qué se puede hacer: esperar a que las reservas anteriores cumplan una hora, usar otra conexión, crear
+  la reserva desde el panel o subir el límite en Configuración (de 1 a 1000; dueño o administrador).
+- Es independiente del límite de citas activas por celular, que se aplica además.
+- Fuera de Vercel (local y CI) **todos los dispositivos cuentan como una sola conexión**, también un
+  celular que entre al servidor local.
+
 ## Autorización de datos (Habeas Data)
 
 La casilla empieza desmarcada y la base rechaza la reserva si no llega la versión vigente del texto
