@@ -1,6 +1,6 @@
 # Plan de la Fase 6: integración, protección contra abusos y validación de punta a punta
 
-> **Estado: implementado y aceptado provisionalmente el 2026-12-02; falta la prueba del dueño en su celular (sección 7).** Decisiones: ticket firmado (A), rechazar si Cloudflare falla, captcha en el login, CI y Habeas Data en esta fase.
+> **Estado: implementado, probado por el dueño en su celular y cerrado formalmente el 2026-12-02. Los pendientes de la sección 7 siguen vigentes salvo los marcados.** Decisiones: ticket firmado (A), rechazar si Cloudflare falla, captcha en el login, CI y Habeas Data en esta fase.
 
 ## 1. Problemas encontrados en la revisión
 
@@ -95,16 +95,15 @@ anticipos; reportes y CSV; página comercial y PWA; pruebas de carga, retención
 
 ## 7. Pendientes tras la revisión del dueño (2026-12-02)
 
-Aceptación provisional sobre el commit `b551cca` (CI 46923001241). **La Fase 7 no empieza hasta que el
-dueño confirme el resultado de la prueba en su celular.**
+Aceptación provisional sobre el commit `b551cca` (CI 46923001241). El dueño confirmó después la prueba en su celular y cerró la fase.
 
 | # | Pendiente | Estado |
 |---|---|---|
-| 1 | Prueba física en el celular del dueño, sobre todo el botón "Revisar reserva". En la emulación se perdió a veces un toque justo al habilitarse; la causa exacta no está determinada. | ⏳ Dueño |
+| 1 | Prueba física en el celular del dueño, sobre todo el botón "Revisar reserva". En la emulación se perdió a veces un toque justo al habilitarse; la causa exacta no está determinada. | ✅ Correcto en el celular del dueño |
 | 2 | Límite de 10 reservas por hora y conexiones compartidas: comportamiento descrito en [SECURITY.md](SECURITY.md#límite-por-conexión-y-conexiones-compartidas). | ✅ Documentado |
 | 3 | Autorización de datos en **reservas manuales**: hoy no se registra. Lo define el asesor legal (pregunta 4 de [legal/autorizacion-datos.md](legal/autorizacion-datos.md)); no se implementa nada antes. | ⏳ Asesor legal |
-| 4 | Actualizar las acciones de GitHub que avisan por Node.js 20. El aviso nombra `actions/checkout@v4` y `actions/setup-node@v4`; revisar también `actions/upload-artifact@v4`, que solo se ejecuta si algo falla. | ⏳ Cuando se autorice |
-| 5 | `src/app/error.tsx`, `src/app/admin/error.tsx` y `src/app/global-error.tsx` **no tienen pruebas automáticas**. Las páginas 404 y el aviso "sin conexión" sí. | ⏳ Cuando se autorice |
+| 4 | Actualizar las acciones de GitHub que avisan por Node.js 20. El aviso nombra `actions/checkout@v4` y `actions/setup-node@v4`; revisar también `actions/upload-artifact@v4`, que solo se ejecuta si algo falla. | ⏳ Autorizado en la Fase 7 (7.8) |
+| 5 | `src/app/error.tsx`, `src/app/admin/error.tsx` y `src/app/global-error.tsx` **no tienen pruebas automáticas**. Las páginas 404 y el aviso "sin conexión" sí. | ⏳ Autorizado en la Fase 7 (7.8) |
 
 ## Decisiones del dueño (resueltas el 2026-12-02)
 

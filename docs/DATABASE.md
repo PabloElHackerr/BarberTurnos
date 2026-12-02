@@ -82,6 +82,9 @@ respeta `min_notice_min` y `max_days_ahead`.
 1. La interfaz solo muestra horas libres (ayuda visual, no garantía).
 2. `create_booking_with_ticket` (único acceso público) llama a `create_public_booking`, que revalida la hora en el servidor (horario, bloqueos, cuadrícula, antelación).
 3. `pg_advisory_xact_lock` por barbero: las reservas del mismo barbero se procesan en fila.
+   Los bloqueos (disparador en `time_blocks`) y los días especiales (`admin_set_schedule_override`)
+   toman **el mismo candado**: no se confirma una reserva pública dentro de un bloqueo que se está
+   guardando, y el aviso al barbero cuenta también la reserva que se estaba guardando.
 4. **Restricción `bookings_no_overlap`** (`EXCLUDE USING gist`): Postgres rechaza cualquier solape
    de reservas activas del mismo barbero. Es la garantía final.
 
@@ -101,6 +104,7 @@ Un conflicto llega a la app como HTTP **409** con mensaje `slot_unavailable`.
 | `booking_completed` / `booking_already_cancelled` / `booking_not_cancellable` | 409 | Estado no cancelable |
 | `invalid_status_transition` / `booking_not_started` / `booking_not_active` | 409 | Cambio de estado inválido |
 | `forbidden` | 403 | El usuario no pertenece a esa barbería o no tiene el rol necesario |
+| `starts_in_past` | 400 | Reprogramar a una fecha u hora pasada (conservar la hora de la cita sí vale) |
 | `overlapping_hours` | 409 | Tramos del horario semanal que se cruzan |
 | `invalid_hours` / `invalid_service` | 400 | Horario o servicio con datos fuera de rango |
 | `ticket_invalid` / `ticket_expired` | 403 | Ticket de reserva alterado, de otra barbería o caducado |
@@ -134,13 +138,19 @@ Todas son `SECURITY DEFINER` con `search_path = ''`, solo las puede ejecutar el 
 | `admin_regenerate_booking_link(booking)` | miembro | Genera un token nuevo para "Mi cita" e invalida el anterior (queda en el historial) |
 | `admin_dashboard_stats(shop)` | miembro | Indicadores del día y del mes calculados en la zona horaria de la barbería |
 
+`bookings.customer_name` guarda el nombre escrito al reservar (copia histórica, como el precio). El panel
+no puede editarlo, y cambiar la ficha del cliente no lo altera.
+
+Una cita manual se puede **crear** en el pasado (clientes que llegaron sin cita), pero no **reprogramar**
+hacia el pasado. Con "Fuera del horario" el barbero puede reservar incluso dentro de un bloqueo propio.
+
 `customer_overview` es una vista con `security_invoker = true`: aplica las políticas RLS de
 quien consulta, así que cada usuario solo ve los clientes de su barbería. `anon` no tiene acceso.
 
-Los días especiales (`schedule_overrides`) y los bloqueos (`time_blocks`) se gestionan con
-consultas directas protegidas por RLS: los días especiales solo los cambia el dueño o un
-administrador; los bloqueos los puede crear cualquier miembro (un barbero puede bloquear su
-propia cita médica). Ninguno de los dos cancela reservas ya hechas: el panel avisa cuántas
+Los días especiales se guardan con `admin_set_schedule_override` (dueño o administrador), que reemplaza
+el anterior en una sola transacción: si falla, sigue vigente el que había. Los bloqueos se crean con
+`admin_create_time_block` (cualquier miembro: un barbero puede bloquear su propia cita médica). Ambas
+devuelven cuántas citas quedan afectadas. Eliminarlos usa consultas directas protegidas por RLS. Ninguno de los dos cancela reservas ya hechas: el panel avisa cuántas
 quedan afectadas para que el barbero decida.
 
 ## Cambios de agenda en tiempo real (migración 009)

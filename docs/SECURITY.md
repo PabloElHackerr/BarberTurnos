@@ -96,7 +96,7 @@ para el asesor legal en [legal/autorizacion-datos.md](legal/autorizacion-datos.m
 | Registros | `logging.serverFunctions = false` en `next.config.ts`: en desarrollo Next imprimía en la terminal los argumentos de las Server Actions, incluidos tokens y datos de clientes. |
 | Validación | El formato se valida antes de consultar (`/^[A-Za-z0-9_-]{40,64}$/`) y la reserva debe pertenecer a la barbería de la URL. |
 | Reservas manuales | El panel muestra el enlace **una sola vez** para enviarlo al cliente (copiar o WhatsApp). Si se pierde, "Generar enlace nuevo" crea otro e invalida el anterior; queda registrado en el historial de la reserva. |
-| Qué expone | Datos de esa cita y el nombre del cliente. Nunca su celular ni su correo, ni datos de otros clientes. |
+| Qué expone | Datos de esa cita y el nombre **escrito al reservarla** (`bookings.customer_name`), nunca el de la ficha. Ni celular ni correo, ni datos de otros clientes. |
 
 > Los enlaces con el formato anterior (`/cita/<token>`) dejaron de funcionar. Como la aplicación
 > aún no está en producción, no hay clientes afectados.
@@ -106,6 +106,12 @@ enlace sin cuenta). Por eso solo permite ver y cancelar esa cita, nunca modifica
 
 ## Datos personales de los clientes
 
+- **Reserva pública con un celular ya registrado** (corregido en la Fase 7, migración 011): no revela ni
+  cambia nada de la ficha del cliente: ni el nombre ni el correo, aunque esté vacío. La respuesta tiene los
+  mismos campos exista o no el cliente. La ficha solo se edita desde el panel. `07_booking_privacy.test.sql`
+  fija la lista exacta de campos de las respuestas de reservar y de "Mi cita".
+- **Límite conocido:** el celular no se verifica (no hay código por SMS o WhatsApp). Alguien puede reservar
+  con un número ajeno y gastar su cupo de citas activas. Lo frenan el captcha y el límite por conexión.
 - `anon` (visitantes) no tiene permisos sobre ninguna tabla. Solo ejecuta las funciones públicas
   de reserva, que nunca devuelven el celular ni el correo de otros clientes.
 - Clientes, reservas, historial y notificaciones solo los leen **miembros de la barbería**
