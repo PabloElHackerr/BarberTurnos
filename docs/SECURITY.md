@@ -11,7 +11,8 @@ Cómo se protegen los datos y qué falta antes de salir a producción.
 | Límite general de peticiones (firewall de Vercel) | El límite por IP de la base cuenta reservas, no consultas de disponibilidad. | ❌ Fase 8 |
 | **Revisión legal** de la autorización de datos | El texto es un borrador: [legal/autorizacion-datos.md](legal/autorizacion-datos.md). | ❌ Pendiente |
 | Usuarios reales del panel | El usuario `admin@barberia.local` del seed es solo local. En la nube el alta se hace desde el panel de Supabase. `seed.sql` nunca se aplica en producción. | ❌ Fase 8 |
-| Contraseñas seguras y recuperación | Configurar en Supabase Auth: longitud mínima, plantilla de recuperación y SMTP propio. | ❌ Fase 8 |
+| **Auth en la nube** | Repetir en Supabase lo de `supabase/config.jsonc`: captcha de Turnstile, contraseña mínima, plantilla de recuperación, URL del sitio y SMTP propio. | ❌ Fase 8 |
+| Límites por IP de Supabase Auth | El login sale del servidor de la app: Auth ve la IP de Vercel, no la del usuario. Revisar los límites. Mientras tanto protege el captcha. | ❌ Fase 8 |
 
 ## Reserva pública: captcha, ticket y límite por conexión
 
@@ -37,6 +38,35 @@ Cómo se protegen los datos y qué falta antes de salir a producción.
 
 Crear el secreto en la nube (Fase 8): `openssl rand -hex 32`, y guardarlo en Supabase → Vault con el
 nombre `booking_ticket_secret` y en Vercel. Nunca en el chat ni en el repositorio.
+
+## Autorización de datos (Habeas Data)
+
+La casilla empieza desmarcada y la base rechaza la reserva si no llega la versión vigente del texto
+(`consent_outdated`). Cada aceptación guarda cliente, reserva, versión y fecha en `customer_consents`,
+que no se puede editar. Las reservas manuales **no** registran autorización: es una de las preguntas
+para el asesor legal en [legal/autorizacion-datos.md](legal/autorizacion-datos.md).
+
+## Cuentas del panel
+
+| Aspecto | Implementación |
+|---|---|
+| Captcha | Lo exige Supabase Auth: entrar o pedir recuperación por la API sin captcha responde `captcha_failed`. |
+| Mensajes | El mismo con contraseña errónea o con un correo inexistente, también al recuperar. |
+| Contraseña | Mínimo 10 caracteres con letras y números. Para cambiarla se pide la actual. |
+| Recuperación | El token del correo va en el fragmento (`/auth/restablecer#…`) y solo se gasta al enviar el formulario, así que no lo consumen los antivirus que abren enlaces. Al terminar se cierran **todas** las sesiones. |
+| Sesión vencida | El panel lleva al login y vuelve a la misma pantalla. `safeNext` solo acepta rutas de `/admin`. |
+| Varias barberías | La elegida va en una cookie `httpOnly`, firmada y atada al usuario. No concede acceso: en cada petición se comprueba que siga siendo miembro y RLS se aplica igual. |
+
+## Cabeceras
+
+- **CSP** con un nonce distinto en cada petición (`src/proxy.ts`, `src/lib/csp.ts`): sin scripts en línea
+  ni `eval`. Solo se conecta a la propia app y a Supabase, y solo admite marcos de Cloudflare.
+- `style-src` permite `'unsafe-inline'` porque FullCalendar, Radix, Recharts y Sonner insertan estilos al
+  vuelo. No permite ejecutar código.
+- El nonce obliga a que todas las páginas sean dinámicas.
+- `CSP_REPORT_ONLY=1` avisa en la consola sin bloquear: útil al estrenar el dominio.
+- **HSTS** (2 años, con subdominios) y `upgrade-insecure-requests` solo con `VERCEL_ENV=production`.
+  Antes de activar el dominio, comprobar que todos sus subdominios usan HTTPS.
 
 ## Enlaces privados "Mi cita" (revisión de la Fase 5)
 
@@ -91,3 +121,9 @@ dan exactamente 1 reserva creada y 11 rechazos `slot_unavailable`.
 - `supabase/tests/05_data_consent.test.sql`: autorización obligatoria, inmutable y aislada.
 - `src/config/links.test.ts`: el token nunca va en la ruta ni en la consulta de la URL.
 - `src/features/auth/redirect.test.ts`: el login no permite redirecciones abiertas.
+- `supabase/tests/06_schedule_revisions.test.sql`: el aviso de agenda no se ve entre barberías.
+- `src/features/auth/active-shop.test.ts`: cookie de barbería alterada o de otro usuario.
+- `tests/integration/limits.test.ts`: los límites de los formularios son los de la base.
+- `tests/e2e/`: captcha rechazado o caído, límite por conexión, autorización, sesión vencida, permisos del
+  barbero, pérdida de acceso a una barbería, CSP, script inyectado y accesibilidad (axe).
+- `npm run check:bundle`: ningún secreto del servidor llega al navegador. Corre en la CI.

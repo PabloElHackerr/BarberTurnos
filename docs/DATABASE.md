@@ -9,6 +9,11 @@ El esquema vive en `supabase/migrations/` y se aplica en orden:
 | `…0003_availability.sql` | Motor de disponibilidad y API pública de consulta |
 | `…0004_booking_functions.sql` | Crear, cancelar, reprogramar y cambiar estado de reservas, permisos de ejecución y realtime |
 | `…0005_admin_panel.sql` | Funciones del panel: horario semanal atómico, alta de servicios, nuevo enlace privado, indicadores y vista de clientes |
+| `…0006_booking_tickets.sql` | Ticket firmado de un solo uso para la reserva pública (secreto en Vault) |
+| `…0007_booking_rate_limit.sql` | Límite de reservas públicas por conexión y hora |
+| `…0008_data_consent.sql` | Textos de autorización de datos y registro de aceptaciones |
+| `…0009_schedule_revisions.sql` | Aviso en tiempo real de cambios de agenda, incluidas las eliminaciones |
+| `…0010_text_limits.sql` | Longitud máxima de los textos que solo limitaban los formularios |
 
 `supabase/seed.sql` carga una barbería de ejemplo **solo para desarrollo local**.
 
@@ -75,7 +80,7 @@ respeta `min_notice_min` y `max_days_ahead`.
 ## Protección contra reservas duplicadas
 
 1. La interfaz solo muestra horas libres (ayuda visual, no garantía).
-2. `create_public_booking` revalida la hora en el servidor (horario, bloqueos, cuadrícula, antelación).
+2. `create_booking_with_ticket` (único acceso público) llama a `create_public_booking`, que revalida la hora en el servidor (horario, bloqueos, cuadrícula, antelación).
 3. `pg_advisory_xact_lock` por barbero: las reservas del mismo barbero se procesan en fila.
 4. **Restricción `bookings_no_overlap`** (`EXCLUDE USING gist`): Postgres rechaza cualquier solape
    de reservas activas del mismo barbero. Es la garantía final.
@@ -98,6 +103,12 @@ Un conflicto llega a la app como HTTP **409** con mensaje `slot_unavailable`.
 | `forbidden` | 403 | El usuario no pertenece a esa barbería o no tiene el rol necesario |
 | `overlapping_hours` | 409 | Tramos del horario semanal que se cruzan |
 | `invalid_hours` / `invalid_service` | 400 | Horario o servicio con datos fuera de rango |
+| `ticket_invalid` / `ticket_expired` | 403 | Ticket de reserva alterado, de otra barbería o caducado |
+| `ticket_used` | 409 | El ticket ya creó una reserva |
+| `tickets_not_configured` | 503 | Falta `booking_ticket_secret` en Vault |
+| `rate_limited` | 429 | Demasiadas reservas desde la misma conexión en una hora |
+| `consent_outdated` | 409 | Falta aceptar la versión vigente de la autorización |
+| `immutable_record` | 403 | Los textos y las aceptaciones no se editan |
 
 ## Cancelación por el cliente
 
@@ -131,3 +142,14 @@ consultas directas protegidas por RLS: los días especiales solo los cambia el d
 administrador; los bloqueos los puede crear cualquier miembro (un barbero puede bloquear su
 propia cita médica). Ninguno de los dos cancela reservas ya hechas: el panel avisa cuántas
 quedan afectadas para que el barbero decida.
+
+## Cambios de agenda en tiempo real (migración 009)
+
+Realtime no puede filtrar por barbería los `DELETE`. Cada cambio en `time_blocks`, `schedule_overrides` o
+`working_hours` incrementa la fila de su barbería en `schedule_revisions`, y el calendario escucha esa fila.
+Solo la leen los miembros y nadie la escribe directamente.
+
+## Límites de texto (migración 010)
+
+`src/lib/limits.ts` y las restricciones de la base comparten valores; `tests/integration/limits.test.ts`
+falla si se separan. Las longitudes se cuentan como PostgreSQL: un emoji es un carácter.

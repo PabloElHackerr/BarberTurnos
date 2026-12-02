@@ -5,7 +5,9 @@ Sistema de reservas y gestión de turnos para barberías. Usa Next.js 16, Supaba
 - **Página pública de reservas**: `/reservar/<slug>`. El cliente reserva sin crear cuenta y recibe un enlace privado para ver o cancelar su cita.
 - **Panel del barbero**: `/admin` (inicio, turnos, calendario, clientes, horarios, servicios y configuración).
 
-> ⚠️ **Antes de producción** es obligatorio integrar Cloudflare Turnstile en la reserva pública.
+[![CI](https://github.com/PabloElHackerr/BarberTurnos/actions/workflows/ci.yml/badge.svg)](https://github.com/PabloElHackerr/BarberTurnos/actions/workflows/ci.yml)
+
+> ⚠️ **Antes de producción** faltan las claves reales, el secreto de tickets en la nube y la revisión legal.
 > Ver [docs/SECURITY.md](docs/SECURITY.md#pendientes-obligatorios-antes-de-producción).
 
 ## Requisitos
@@ -19,6 +21,7 @@ Sistema de reservas y gestión de turnos para barberías. Usa Next.js 16, Supaba
 npm install
 cp .env.example .env.local     # luego completa los valores (ver abajo)
 npm run db:start               # levanta Supabase local en Docker (la primera vez tarda)
+npm run db:secrets             # genera el secreto de tickets en .env.local y lo guarda en el Vault local
 npm run dev                    # http://localhost:3000
 ```
 
@@ -26,6 +29,10 @@ npm run dev                    # http://localhost:3000
 
 - `API URL` → `NEXT_PUBLIC_SUPABASE_URL`
 - `Publishable key` (o `anon key`) → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+
+`BOOKING_TICKET_SECRET` se deja vacío: lo completa `npm run db:secrets`. Las claves de Turnstile de
+`.env.example` son las de prueba de Cloudflare. Los correos locales (recuperar contraseña) llegan a
+Mailpit: http://127.0.0.1:54324
 
 Supabase Studio local: http://127.0.0.1:54323
 
@@ -41,6 +48,9 @@ Panel local: http://localhost:3000/admin con `admin@barberia.local` / `barberia-
 | `npm run lint` / `npm run typecheck` | ESLint y TypeScript |
 | `npm test` | Pruebas unitarias (Vitest) |
 | `npm run test:integration` | Pruebas contra Supabase local: concurrencia, API pública y panel con sesión |
+| `npm run test:e2e` | Reinicia la base local y prueba la compilación de producción en celular y escritorio (Playwright, incluye accesibilidad). La primera vez: `npx playwright install chromium` |
+| `npm run check:bundle` | Busca secretos en los archivos que descarga el navegador (después de `build`) |
+| `npm run db:secrets` | Sincroniza el secreto de tickets local (incluido en `db:reset`) |
 | `npm run db:start` / `db:stop` | Inicia o detiene Supabase local |
 | `npm run db:reset` | Recrea la base local aplicando migraciones y seed |
 | `npm run db:test` | Pruebas de base de datos (pgTAP) |
@@ -60,6 +70,8 @@ src/config/          Configuración global
 src/types/           Tipos (database.ts se genera automáticamente)
 src/proxy.ts         Refresco de sesión y protección optimista de /admin
 tests/integration/   Pruebas contra Supabase local
+tests/e2e/           Pruebas en navegador (Playwright)
+.github/workflows/   CI: todas las suites en cada push
 docs/                Base de datos, seguridad y capturas
 ```
 
@@ -67,9 +79,9 @@ docs/                Base de datos, seguridad y capturas
 
 | Sección | Qué permite |
 |---|---|
-| Inicio | Turnos de hoy, próximas reservas, clientes, completadas/canceladas del mes, ingresos y gráfico de los próximos 14 días |
+| Inicio | Citas por cerrar, turnos de hoy, próximas reservas, clientes, completadas/canceladas del mes, ingresos y gráfico de los próximos 14 días |
 | Turnos | Buscar por nombre o celular, filtrar por estado y fechas, crear reservas manuales, confirmar, completar, marcar inasistencia, cancelar, reprogramar, notas internas y nuevo enlace privado |
-| Calendario | Día, semana, mes y lista; colores por estado; tocar un hueco para reservar; se actualiza en tiempo real |
+| Calendario | Día, semana, mes y lista; colores por estado; tocar un hueco para reservar; se actualiza en tiempo real, también con bloqueos y horarios especiales |
 | Clientes | Lista con visitas, última visita y próxima cita; historial y notas por cliente |
 | Horarios | Horario semanal con descansos, bloqueos (p. ej. cita médica) y festivos o días con horario especial |
 | Servicios | Crear, editar, activar/desactivar y eliminar (archivar sin perder el historial) |

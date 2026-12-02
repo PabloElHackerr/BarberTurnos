@@ -1,6 +1,6 @@
 # Plan de la Fase 6: integración, protección contra abusos y validación de punta a punta
 
-> **Estado: aprobado el 2026-12-02, en implementación.** Decisiones: ticket firmado (A), rechazar si Cloudflare falla, captcha en el login, CI y Habeas Data en esta fase.
+> **Estado: aprobado el 2026-12-02 e implementado; pendiente de la revisión del dueño.** Decisiones: ticket firmado (A), rechazar si Cloudflare falla, captcha en el login, CI y Habeas Data en esta fase.
 
 ## 1. Problemas encontrados en la revisión
 

@@ -29,7 +29,12 @@ export default defineConfig({
   },
   projects: [
     { name: "sesion", testMatch: /auth\.setup\.ts/ },
-    { name: "celular", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } }, dependencies: ["sesion"] },
+    {
+      name: "celular",
+      // Densidad 1: Chromium emula mal la densidad dentro del marco de Turnstile y lo dibuja diminuto.
+      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 },
+      dependencies: ["sesion"],
+    },
     { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } }, dependencies: ["sesion"] },
   ],
   webServer: [

@@ -7,13 +7,40 @@ docs/capturas/
 ├── fase-4-reservas/      Página pública de reservas
 │   ├── movil/            375–390 px de ancho
 │   └── escritorio/       1366 px de ancho
-└── fase-5-panel/         Panel del barbero
+├── fase-5-panel/         Panel del barbero
+│   ├── movil/            390 × 844
+│   └── escritorio/       1440 × 900
+└── fase-6-seguridad/     Seguridad, errores y mejoras del panel
     ├── movil/            390 × 844
     └── escritorio/       1440 × 900
 ```
 
 Se tomaron con datos reales de Supabase local: las reservas se crearon por la API pública (como
-clientes) y desde el propio panel. Nada es simulado.
+clientes) y desde el propio panel. Las excepciones de la Fase 6 se indican en su sección.
+
+## Fase 6 · Seguridad, errores y pruebas
+
+El captcha muestra un aviso rosa porque usa las claves de prueba de Cloudflare. El límite por conexión
+aparece en 1000 porque las pruebas lo suben; el valor normal es 10. Las citas pasadas se insertaron
+directamente en la base: la app no permite reservar en el pasado.
+
+| # | Pantalla | Celular | Escritorio |
+|---|---|---|---|
+| 01 | Datos del cliente: captcha y autorización de datos | [ver](fase-6-seguridad/movil/01-datos-captcha-autorizacion.png) | [ver](fase-6-seguridad/escritorio/01-datos-captcha-autorizacion.png) |
+| 02 | Reserva confirmada | [ver](fase-6-seguridad/movil/02-reserva-confirmada.png) | [ver](fase-6-seguridad/escritorio/02-reserva-confirmada.png) |
+| 03 | Política de tratamiento de datos | [ver](fase-6-seguridad/movil/03-tratamiento-de-datos.png) | [ver](fase-6-seguridad/escritorio/03-tratamiento-de-datos.png) |
+| 04 | Cloudflare no responde: no se puede reservar y se explica | [ver](fase-6-seguridad/movil/04-captcha-no-disponible.png) | [ver](fase-6-seguridad/escritorio/04-captcha-no-disponible.png) |
+| 05 | Inicio de sesión con captcha | [ver](fase-6-seguridad/movil/05-login-captcha.png) | [ver](fase-6-seguridad/escritorio/05-login-captcha.png) |
+| 06 | Recuperar contraseña | [ver](fase-6-seguridad/movil/06-recuperar-contrasena.png) | [ver](fase-6-seguridad/escritorio/06-recuperar-contrasena.png) |
+| 07 | Página inexistente | [ver](fase-6-seguridad/movil/07-pagina-404.png) | [ver](fase-6-seguridad/escritorio/07-pagina-404.png) |
+| 08 | Inicio: citas por cerrar | [ver](fase-6-seguridad/movil/08-citas-por-cerrar.png) | [ver](fase-6-seguridad/escritorio/08-citas-por-cerrar.png) |
+| 09 | Turnos: filtro por cerrar | [ver](fase-6-seguridad/movil/09-filtro-por-cerrar.png) | [ver](fase-6-seguridad/escritorio/09-filtro-por-cerrar.png) |
+| 10 | Calendario: bloqueo | [ver](fase-6-seguridad/movil/10-calendario-bloqueo.png) | [ver](fase-6-seguridad/escritorio/10-calendario-bloqueo.png) |
+| 11 | Calendario: día con horario especial | [ver](fase-6-seguridad/movil/11-calendario-horario-especial.png) | [ver](fase-6-seguridad/escritorio/11-calendario-horario-especial.png) |
+| 12 | Cambiar contraseña | [ver](fase-6-seguridad/movil/12-cambiar-contrasena.png) | [ver](fase-6-seguridad/escritorio/12-cambiar-contrasena.png) |
+| 13 | Configuración: reglas y límite por conexión | [ver](fase-6-seguridad/movil/13-limite-por-conexion.png) | [ver](fase-6-seguridad/escritorio/13-limite-por-conexion.png) |
+| 14 | Sección inexistente del panel | [ver](fase-6-seguridad/movil/14-panel-404.png) | [ver](fase-6-seguridad/escritorio/14-panel-404.png) |
+| 15 | Selector de barbería | [ver](fase-6-seguridad/movil/15-selector-de-barberia.png) | [ver](fase-6-seguridad/escritorio/15-selector-de-barberia.png) |
 
 ## Fase 5 · Panel del barbero
 
