@@ -17,6 +17,7 @@
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > src/types/database.ts",
     "test:integration": "vitest run --config vitest.integration.config.mts",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "test:e2e": "npm run db:reset && playwright test"
   },
   "dependencies": {

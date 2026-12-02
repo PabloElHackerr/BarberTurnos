@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Vulnerabilidades altas o críticas
+        run: npm audit --audit-level=high
+
+      - name: Supabase local
+        run: npx supabase start
+      # Solo claves locales: el secreto de los tickets se genera en cada ejecución.
+      - name: Variables locales
+        run: |
+          npx supabase status -o env | sed -n 's/^PUBLISHABLE_KEY="\(.*\)"$/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=\1/p' > .env.local
+          test -s .env.local
+          echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321" >> .env.local
+          echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000" >> .env.local
+          npm run db:secrets
+
+      - run: npm run lint
+      - name: Tipos
+        run: npx next typegen && npm run typecheck
+      - name: Los tipos de la base están al día
+        run: npx supabase gen types typescript --local | diff - src/types/database.ts
+      - name: Pruebas unitarias
+        run: npm test
+      - name: Pruebas de base de datos (pgTAP)
+        run: npm run db:test
+      - name: Pruebas de integración
+        run: npm run test:integration
+
+      - name: Navegador de pruebas
+        run: npx playwright install --with-deps chromium
+      - name: Compilación y pruebas E2E (celular y escritorio)
+        run: npm run test:e2e
+      - name: Sin secretos en el navegador
+        run: npm run check:bundle
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
