@@ -2,10 +2,11 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/features/admin/components/page-header";
-import { listUpcomingBookings } from "@/features/appointments/queries";
+import { listBookings, listUpcomingBookings } from "@/features/appointments/queries";
 import { requireAdminContext } from "@/features/auth/session";
 import { LoadChart } from "@/features/dashboard/components/load-chart";
 import { StatsGrid } from "@/features/dashboard/components/stats-grid";
+import { UnclosedList } from "@/features/dashboard/components/unclosed-list";
 import { UpcomingList } from "@/features/dashboard/components/upcoming-list";
 import { getDashboardStats, getNextDaysLoad } from "@/features/dashboard/queries";
 import { formatInTimeZone } from "@/lib/format";
@@ -14,10 +15,11 @@ export const metadata = { title: "Inicio" };
 
 export default async function DashboardPage() {
   const ctx = await requireAdminContext();
-  const [stats, upcoming, load] = await Promise.all([
+  const [stats, upcoming, load, unclosed] = await Promise.all([
     getDashboardStats(ctx),
     listUpcomingBookings(ctx, 8),
     getNextDaysLoad(ctx, 14),
+    listBookings(ctx, { status: "unclosed" }),
   ]);
 
   return (
@@ -31,6 +33,10 @@ export default async function DashboardPage() {
           </Button>
         }
       />
+
+      {unclosed.total > 0 && (
+        <UnclosedList bookings={unclosed.items.slice(0, 5)} total={unclosed.total} timeZone={ctx.shop.timezone} />
+      )}
 
       <StatsGrid stats={stats} currency={ctx.shop.currency} />
 

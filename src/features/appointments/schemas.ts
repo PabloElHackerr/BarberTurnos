@@ -42,7 +42,7 @@ export const notesSchema = z.object({
 
 export const bookingFiltersSchema = z.object({
   q: z.string().trim().max(80).optional().catch(undefined),
-  estado: z.enum(["active", "all", "pending", "confirmed", "completed", "cancelled", "no_show"]).optional().catch(undefined),
+  estado: z.enum(["active", "unclosed", "all", "pending", "confirmed", "completed", "cancelled", "no_show"]).optional().catch(undefined),
   desde: ymd.optional().catch(undefined),
   hasta: ymd.optional().catch(undefined),
   pagina: z.coerce.number().int().min(1).max(1000).optional().catch(undefined),

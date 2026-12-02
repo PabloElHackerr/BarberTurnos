@@ -13,6 +13,7 @@ type Filters = { q?: string; estado?: string; desde?: string; hasta?: string };
 
 const statusOptions = [
   { value: "active", label: "Activas (pendientes y confirmadas)" },
+  { value: "unclosed", label: "Por cerrar (ya pasaron)" },
   { value: "all", label: "Todos los estados" },
   ...(["pending", "confirmed", "completed", "cancelled", "no_show"] as const).map((s) => ({
     value: s,

@@ -37,7 +37,7 @@ export type AdminBooking = {
 
 export type BookingFilters = {
   q?: string;
-  status?: BookingStatus | "active" | "all";
+  status?: BookingStatus | "active" | "unclosed" | "all";
   from?: string; // YYYY-MM-DD (local)
   to?: string; // YYYY-MM-DD inclusive (local)
   page?: number;
@@ -60,13 +60,15 @@ export async function listBookings(ctx: AdminContext, filters: BookingFilters) {
       : query.ilike("customers.full_name", `%${term}%`);
   }
   if (filters.status === "active") query = query.in("status", ["pending", "confirmed"]);
-  else if (filters.status && filters.status !== "all") query = query.eq("status", filters.status);
+  else if (filters.status === "unclosed") {
+    query = query.in("status", ["pending", "confirmed"]).lt("ends_at", new Date().toISOString());
+  } else if (filters.status && filters.status !== "all") query = query.eq("status", filters.status);
 
   if (filters.from) query = query.gte("starts_at", zonedToUtcIso(filters.from, "00:00", ctx.shop.timezone));
   if (filters.to) query = query.lt("starts_at", zonedToUtcIso(addDaysYmd(filters.to, 1), "00:00", ctx.shop.timezone));
 
   // Próximas primero cuando se ven activas; historial reciente primero en el resto.
-  const ascending = filters.status === "active" || Boolean(filters.from);
+  const ascending = filters.status === "active" || filters.status === "unclosed" || Boolean(filters.from);
   const { data, error, count } = await query
     .order("starts_at", { ascending })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
