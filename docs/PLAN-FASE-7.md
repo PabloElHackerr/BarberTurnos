@@ -42,7 +42,8 @@
 | 4 | Reemplazar un día especial se hacía en dos pasos; un fallo dejaba abierto un día cerrado | Migración 013: reemplazo atómico | `08_schedule_safety`, `schedule-races`, E2E |
 | 5 | Si se perdía la respuesta después de guardar, el mensaje invitaba a reservar otra vez | Solo el texto del mensaje | E2E |
 
-Cada prueba de los fallos 1 a 4 falló antes de la corrección. Las de carreras se comprobaron además quitando el candado: fallan las 7.
+Las pruebas reprodujeron los fallos 1 a 4 antes de corregirlos; algunas de funciones nuevas fallaban al principio solo
+porque la función no existía. Las de carreras se comprobaron además quitando el candado: fallan las 7.
 
 ## Resultados finales
 
@@ -59,10 +60,13 @@ secciones del dueño": no esperaba la redirección a `/admin`, que cancelaba la 
 (reproducido 5 de 60 veces; nunca se mostró contenido del dueño). Ahora la espera y además revisa la
 respuesta del servidor: 60 repeticiones correctas.
 
+La CI 47002277109 (`6fdb350`) pasó dos veces seguidas: 94/94 E2E en ambas, unos 9 minutos la segunda.
+
 ## Observaciones sin cambiar
 
 - Al reprogramar en pantallas estrechas, horas como "10:00 a. m." se parten en dos líneas.
 - `global-error.tsx` usa la letra genérica del navegador: no carga las fuentes del layout raíz.
 - Cambiar el horario **semanal** no usa el candado de las reservas: una reserva que se guarda en ese instante
-  puede quedar con el horario anterior. No se ha probado; tampoco avisa de citas que quedan fuera.
+  puede quedar con el horario anterior. Comprobado en local (2026-12-02) con una sonda temporal; corregirlo exige una
+  migración: **pendiente de decisión del dueño**. Tampoco avisa de citas que quedan fuera.
 - `npm ci` avisa de que ESLint 9 ya no tiene soporte. No afecta a la app.
