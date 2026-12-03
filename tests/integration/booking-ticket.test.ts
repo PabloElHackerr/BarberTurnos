@@ -2,6 +2,9 @@
  * Ataques contra la API pública de Supabase saltándose Next.js: sin un ticket
  * firmado por el servidor no se puede reservar.
  */
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
 import { createClient } from "@supabase/supabase-js";
 import { beforeAll, afterEach, describe, expect, it } from "vitest";
 
@@ -99,6 +102,40 @@ describe.skipIf(!url || !key)("Ticket de reserva (Supabase local)", () => {
     // Desde otra conexión se sigue pudiendo.
     const failed = results.findIndex((r) => r.error);
     expect((await book(testTicket(), starts[failed])).error).toBeNull();
+  });
+
+  it("límite por IP con 4 procesos independientes a la vez, como instancias serverless: entran exactamente 10", async () => {
+    const ip = `instancias-${Date.now()}`;
+    const bodies = starts.slice(0, 16).map((s) => ({
+      p_ticket: testTicket({ ip }),
+      p_consent_version: CONSENT_VERSION,
+      p_slug: SLUG,
+      p_service_id: serviceId,
+      p_starts_at: s,
+      p_customer_name: "Prueba Instancias",
+      p_customer_phone: phone(),
+    }));
+    expect(bodies).toHaveLength(16);
+    // Cada proceso tiene su propia memoria; todos empiezan en el mismo instante.
+    const script = `
+      const { url, key, at, bodies } = JSON.parse(process.argv[1]);
+      await new Promise((r) => setTimeout(r, at - Date.now()));
+      const out = await Promise.all(bodies.map(async (b) => (await fetch(url + "/rest/v1/rpc/create_booking_with_ticket", {
+        method: "POST", headers: { apikey: key, "content-type": "application/json" }, body: JSON.stringify(b) })).json()));
+      console.log(JSON.stringify(out));`;
+    const at = Date.now() + 1500;
+    const outputs = await Promise.all(
+      [0, 1, 2, 3].map((n) =>
+        promisify(execFile)(process.execPath, [
+          "--input-type=module", "-e", script, "--",
+          JSON.stringify({ url, key, at, bodies: bodies.filter((_, i) => i % 4 === n) }),
+        ]),
+      ),
+    );
+    const results = outputs.flatMap((o) => JSON.parse(o.stdout) as { cancel_token?: string; message?: string }[]);
+    for (const r of results) if (r.cancel_token) tokens.push(r.cancel_token);
+    expect(results.filter((r) => r.cancel_token)).toHaveLength(10);
+    expect(results.filter((r) => r.message === "rate_limited")).toHaveLength(6);
   });
 
   it("si la hora estaba ocupada, el ticket no se gasta y sirve para otra", async () => {
