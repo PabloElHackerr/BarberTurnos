@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, infra-netlify]
   pull_request:
 
 permissions:

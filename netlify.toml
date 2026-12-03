@@ -1,0 +1,9 @@
+# Sin secretos: las variables se ponen en el panel de Netlify. El adaptador de Next.js lo
+# añade Netlify solo (recomiendan no fijar su versión). Ver docs/NETLIFY.md.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
+  NEXT_TELEMETRY_DISABLED = "1"
