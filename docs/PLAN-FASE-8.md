@@ -1,6 +1,6 @@
 # Fase 8 · Despliegue a internet
 
-> **Estado: 8.1 en revisión del dueño. Nada desplegado.** Cada paso necesita su aprobación. La Fase 9
+> **Estado: 8.1 aprobado el 2026-12-02; 8.2 autorizado y en curso. Nada desplegado.** Cada paso necesita su aprobación. La Fase 9
 > (demostración al barbero) no está autorizada.
 
 **Objetivo:** la app funciona en una URL pública, sin depender de ningún computador y con 0 COP al mes:
@@ -17,6 +17,14 @@ Netlify Free + Supabase Free + Cloudflare Turnstile. Detalles en [NETLIFY.md](NE
 | 8.7 | Producción: Supabase, secretos, Auth y alta con `supabase/production/alta-barberia.sql` |
 
 **No usar `supabase config push`:** subiría los valores locales (`localhost` y la clave de prueba del captcha).
+
+## Pendientes obligatorios del 8.3
+
+- Verificar la IP real que entrega Netlify, también con cabeceras falsas.
+- Comprobar que actúa el límite general de peticiones.
+- Pruebas completas del paquete de Netlify (en el emulador quedaron 6 sin repetir y el límite general se añadió después).
+- Verificar el captcha, incluido el rechazado.
+- Comprobar que las credenciales locales no se filtran durante el despliegue.
 
 ## Terminado cuando, en la URL pública
 
