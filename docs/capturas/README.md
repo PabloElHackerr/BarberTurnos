@@ -10,13 +10,34 @@ docs/capturas/
 ├── fase-5-panel/         Panel del barbero
 │   ├── movil/            390 × 844
 │   └── escritorio/       1440 × 900
-└── fase-6-seguridad/     Seguridad, errores y mejoras del panel
+├── fase-6-seguridad/     Seguridad, errores y mejoras del panel
+│   ├── movil/            390 × 844
+│   └── escritorio/       1440 × 900
+└── fase-7-pruebas/       Correcciones de la fase de pruebas y pantallas de error
     ├── movil/            390 × 844
     └── escritorio/       1440 × 900
 ```
 
 Se tomaron con datos reales de Supabase local: las reservas se crearon por la API pública (como
 clientes) y desde el propio panel. Las excepciones de la Fase 6 se indican en su sección.
+
+## Fase 7 · Pruebas
+
+Datos ficticios en la base local. Los errores se provocaron a propósito (permiso retirado o fallo forzado).
+
+| # | Pantalla | Celular | Escritorio |
+|---|---|---|---|
+| 01 | Revisar antes de confirmar | [ver](fase-7-pruebas/movil/01-revisar-reserva.png) | [ver](fase-7-pruebas/escritorio/01-revisar-reserva.png) |
+| 02 | "Mi cita" muestra el nombre escrito al reservar, aunque la ficha de ese celular tenga otro | [ver](fase-7-pruebas/movil/02-mi-cita-nombre-de-la-reserva.png) | [ver](fase-7-pruebas/escritorio/02-mi-cita-nombre-de-la-reserva.png) |
+| 03 | Se perdió la respuesta: avisa de que la reserva ya quedó guardada | [ver](fase-7-pruebas/movil/03-reserva-ya-guardada.png) | [ver](fase-7-pruebas/escritorio/03-reserva-ya-guardada.png) |
+| 04 | Error de la página pública | [ver](fase-7-pruebas/movil/04-error-pagina-publica.png) | [ver](fase-7-pruebas/escritorio/04-error-pagina-publica.png) |
+| 05 | Error global | [ver](fase-7-pruebas/movil/05-error-global.png) | [ver](fase-7-pruebas/escritorio/05-error-global.png) |
+| 06 | Panel: nombre de la cita y de la ficha | [ver](fase-7-pruebas/movil/06-cita-y-ficha-del-cliente.png) | [ver](fase-7-pruebas/escritorio/06-cita-y-ficha-del-cliente.png) |
+| 07 | Reprogramar | [ver](fase-7-pruebas/movil/07-reprogramar.png) | [ver](fase-7-pruebas/escritorio/07-reprogramar.png) |
+| 08 | Reprogramar al pasado: rechazado | [ver](fase-7-pruebas/movil/08-reprogramar-al-pasado-rechazado.png) | [ver](fase-7-pruebas/escritorio/08-reprogramar-al-pasado-rechazado.png) |
+| 09 | Cita manual en una fecha pasada | [ver](fase-7-pruebas/movil/09-cita-manual-pasada.png) | [ver](fase-7-pruebas/escritorio/09-cita-manual-pasada.png) |
+| 10 | Bloqueo que avisa de una cita existente | [ver](fase-7-pruebas/movil/10-bloqueo-avisa-citas.png) | [ver](fase-7-pruebas/escritorio/10-bloqueo-avisa-citas.png) |
+| 11 | Error de una sección del panel | [ver](fase-7-pruebas/movil/11-error-en-el-panel.png) | [ver](fase-7-pruebas/escritorio/11-error-en-el-panel.png) |
 
 ## Fase 6 · Seguridad, errores y pruebas
 
