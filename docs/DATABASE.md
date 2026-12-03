@@ -39,7 +39,7 @@ npm run db:types      # regenera src/types/database.ts
 2. `npx supabase login` y `npx supabase link --project-ref <ref>`.
 3. `npx supabase db push` aplica las migraciones (NO aplica el seed).
 4. Crear el usuario administrador en *Authentication → Users → Add user* y vincularlo
-   con el SQL de alta de barbería que se entregará en la Fase 8.
+   con `supabase/production/alta-barberia.sql`.
 
 ## Modelo
 
