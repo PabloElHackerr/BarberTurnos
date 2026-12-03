@@ -1,6 +1,6 @@
 # Fase 8 · Despliegue a internet
 
-> **Estado: 8.1 aprobado el 2026-12-02; 8.2 autorizado y en curso. Nada desplegado.** Cada paso necesita su aprobación. La Fase 9
+> **Estado: 8.1 aprobado el 2026-12-02; 8.2 hecho, en revisión del dueño ([informe](INFORME-FASE-8.2.md)). Nada desplegado.** Cada paso necesita su aprobación. La Fase 9
 > (demostración al barbero) no está autorizada.
 
 **Objetivo:** la app funciona en una URL pública, sin depender de ningún computador y con 0 COP al mes:
@@ -20,6 +20,7 @@ Netlify Free + Supabase Free + Cloudflare Turnstile. Detalles en [NETLIFY.md](NE
 
 ## Pendientes obligatorios del 8.3
 
+- Reserva pública completa con ticket firmado contra Supabase de pruebas, y tiempo real.
 - Verificar la IP real que entrega Netlify, también con cabeceras falsas.
 - Comprobar que actúa el límite general de peticiones.
 - Pruebas completas del paquete de Netlify (en el emulador quedaron 6 sin repetir y el límite general se añadió después).
