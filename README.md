@@ -48,7 +48,7 @@ Panel local: http://localhost:3000/admin con `admin@barberia.local` / `barberia-
 | `npm run lint` / `npm run typecheck` | ESLint y TypeScript |
 | `npm test` | Pruebas unitarias (Vitest) |
 | `npm run test:integration` | Pruebas contra Supabase local: concurrencia, API pública y panel con sesión |
-| `npm run test:e2e` | Reinicia la base local y prueba la compilación de producción en celular y escritorio (Playwright, incluye accesibilidad). La primera vez: `npx playwright install chromium` |
+| `npm run test:e2e` | Reinicia la base local y prueba la compilación de producción en celular y escritorio (Playwright, incluye accesibilidad). La primera vez: `npx playwright install chromium`. Safari (WebKit) se prueba solo en CI |
 | `npm run check:bundle` | Busca secretos en los archivos que descarga el navegador (después de `build`) |
 | `npm run db:secrets` | Sincroniza el secreto de tickets local (incluido en `db:reset`) |
 | `npm run db:start` / `db:stop` | Inicia o detiene Supabase local |
@@ -72,7 +72,7 @@ src/proxy.ts         Refresco de sesión y protección optimista de /admin
 tests/integration/   Pruebas contra Supabase local
 tests/e2e/           Pruebas en navegador (Playwright)
 .github/workflows/   CI: todas las suites en cada push
-docs/                Base de datos, seguridad y capturas
+docs/                Base de datos, seguridad, matriz de pruebas y capturas
 ```
 
 ## Panel del barbero

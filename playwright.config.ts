@@ -3,8 +3,6 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 const CAPTCHA_FAILS_PORT = 3101;
 const baseURL = `http://localhost:${PORT}`;
-/** WebKit (motor de Safari) corre en CI. En local, con un navegador remoto: ver README. */
-const WEBKIT_WS = process.env.WEBKIT_WS;
 
 /**
  * Pruebas de punta a punta contra la compilación de PRODUCCIÓN y Supabase local.
@@ -38,16 +36,8 @@ export default defineConfig({
       dependencies: ["sesion"],
     },
     { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } }, dependencies: ["sesion"] },
-    ...(process.env.CI || WEBKIT_WS
-      ? [{
-          name: "safari",
-          testMatch: /reserva-publica\.spec\.ts/, // lo que usan los clientes desde su iPhone
-          use: {
-            ...devices["iPhone 15"],
-            ...(WEBKIT_WS ? { connectOptions: { wsEndpoint: WEBKIT_WS, exposeNetwork: "<loopback>" } } : {}),
-          },
-        }]
-      : []),
+    // Lo que usan los clientes desde su iPhone. Solo en CI: WebKit pide librerías del sistema (sudo) en local.
+    ...(process.env.CI ? [{ name: "safari", testMatch: /reserva-publica\.spec\.ts/, use: devices["iPhone 15"] }] : []),
   ],
   webServer: [
     {
