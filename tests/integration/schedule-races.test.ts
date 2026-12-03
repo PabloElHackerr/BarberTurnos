@@ -4,7 +4,7 @@
  * siempre, sin depender de la suerte. Solo contra la base LOCAL, con datos ficticios.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { CONSENT_VERSION, SHOP_ID, SLUG, STAFF_ID, adminClient, deleteBookingsOf, hold, newClient, sql, testTicket, uniquePhone as phone } from "./helpers";
 
@@ -113,6 +113,55 @@ describe.skipIf(!url || !key)("Agenda: carreras con bloqueos y días especiales"
     await saving.done;
     expect(error).toBeNull();
     expect(data).toBe(1);
+  });
+
+  describe("horario semanal", () => {
+    type Hour = { weekday: number; start_time: string; end_time: string };
+    let saved: Hour[];
+    const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+    const withoutDay = () => saved.filter((h) => h.weekday !== weekday);
+    const as = `select set_config('request.jwt.claims', '{"sub":"${USER_ID}","role":"authenticated"}', true)`;
+    const save = (hours: Hour[]) => admin.rpc("admin_save_weekly_hours", { p_staff_id: STAFF_ID, p_hours: hours });
+    const restore = () => sql(`begin; ${as}; select admin_set_weekly_hours('${STAFF_ID}', '${JSON.stringify(saved)}'); commit;`);
+
+    beforeAll(() => {
+      saved = JSON.parse(sql(`select json_agg(json_build_object('weekday', weekday, 'start_time', start_time, 'end_time', end_time))
+        from working_hours where staff_id = '${STAFF_ID}'`));
+    });
+    afterEach(restore);
+
+    it("no se confirma una reserva en un día que se está cerrando", async () => {
+      const closing = await hold(`${as}; select admin_set_weekly_hours('${STAFF_ID}', '${JSON.stringify(withoutDay())}')`);
+      const late = await book("10:00");
+      await closing.done;
+      expect(late.error?.message).toBe("slot_unavailable");
+    });
+
+    it("tampoco si el tramo se borra directamente en la tabla", async () => {
+      const closing = await hold(`delete from working_hours where staff_id = '${STAFF_ID}' and weekday = ${weekday}`);
+      const late = await book("10:00");
+      await closing.done;
+      expect(late.error?.message).toBe("slot_unavailable");
+    });
+
+    it("cerrar el día cuenta la reserva que se está guardando", async () => {
+      const saving = await hold(bookSql("10:00"));
+      const { data, error } = await save(withoutDay());
+      await saving.done;
+      expect(error).toBeNull();
+      expect(data).toBe(1);
+    });
+
+    it("20 rondas de reservas y cierre a la vez: toda cita confirmada fue informada y no hay interbloqueos", async () => {
+      for (let round = 0; round < 20; round++) {
+        clean();
+        const [closed, ...bookings] = await Promise.all([save(withoutDay()), ...["09:00", "10:00", "11:00", "15:00"].map(book)]);
+        expect(closed.error).toBeNull();
+        for (const b of bookings) expect([undefined, "slot_unavailable"]).toContain(b.error?.message);
+        expect(closed.data).toBe(activeBetween("00:00", "23:59"));
+        restore();
+      }
+    }, 90_000);
   });
 
   it("8 reemplazos simultáneos del mismo día dejan una sola fila", async () => {

@@ -517,6 +517,9 @@ isOneToOne: false
 "admin_reschedule_booking":
 { Args: { "p_allow_outside_hours"?: boolean,"p_booking_id": string,"p_service_id"?: string,"p_staff_id"?: string,"p_starts_at": string }; Returns: Json
                            },
+"admin_save_weekly_hours":
+{ Args: { "p_hours": Json,"p_staff_id": string }; Returns: number
+                           },
 "admin_set_schedule_override":
 { Args: { "p_barbershop_id": string,"p_date": string,"p_end_time"?: string,"p_is_closed": boolean,"p_reason"?: string,"p_start_time"?: string }; Returns: number
                            },

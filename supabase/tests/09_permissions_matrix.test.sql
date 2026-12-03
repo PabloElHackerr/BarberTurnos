@@ -63,7 +63,7 @@ select bag_eq($$select name from callable where by_anon$$,
   'Funciones exactas que puede ejecutar el público');
 select bag_eq($$select name from callable where by_panel and not by_anon$$,
   $$values ('admin_create_booking'), ('admin_create_service'), ('admin_create_time_block'), ('admin_dashboard_stats'),
-    ('admin_regenerate_booking_link'), ('admin_reschedule_booking'), ('admin_set_schedule_override'), ('admin_set_weekly_hours'),
+    ('admin_regenerate_booking_link'), ('admin_reschedule_booking'), ('admin_set_schedule_override'), ('admin_set_weekly_hours'), ('admin_save_weekly_hours'),
     ('admin_update_booking_status'), ('is_manager'), ('is_member'), ('is_valid_timezone')$$,
   'Funciones exactas solo para usuarios del panel');
 
@@ -206,7 +206,8 @@ insert into calls values
   ('admin_create_time_block', $$select admin_create_time_block(pg_temp.id('a'), null, now(), now() + interval '1 hour')$$, false),
   ('admin_create_service', $$select admin_create_service(pg_temp.id('a'), 'Intruso', null, 1, 30)$$, true),
   ('admin_set_schedule_override', $$select admin_set_schedule_override(pg_temp.id('a'), current_date + 8, true)$$, true),
-  ('admin_set_weekly_hours', $$select admin_set_weekly_hours(pg_temp.id('st-a'), '[]')$$, true);
+  ('admin_set_weekly_hours', $$select admin_set_weekly_hours(pg_temp.id('st-a'), '[]')$$, true),
+  ('admin_save_weekly_hours', $$select admin_save_weekly_hours(pg_temp.id('st-a'), '[]')$$, true);
 
 select is_empty($$select name from callable where name like 'admin\_%' except select fn from calls$$,
   'Todas las funciones del panel están en esta prueba');

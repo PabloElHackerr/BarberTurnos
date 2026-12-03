@@ -1,6 +1,6 @@
 # Plan de la Fase 7: Pruebas
 
-> **Estado: implementado el 2026-12-02; pendiente de la revisión del dueño.** La Fase 8 y el despliegue necesitan su aprobación expresa.
+> **Estado: aprobado por el dueño el 2026-12-02.** Sigue en [PLAN-FASE-8.md](PLAN-FASE-8.md).
 
 ## Condiciones del dueño
 
@@ -41,6 +41,7 @@
 | 3 | Un bloqueo simultáneo con una reserva no la contaba, y se podía confirmar una reserva dentro de un bloqueo que se guardaba | Migración 013: mismo candado que las reservas | `schedule-races` |
 | 4 | Reemplazar un día especial se hacía en dos pasos; un fallo dejaba abierto un día cerrado | Migración 013: reemplazo atómico | `08_schedule_safety`, `schedule-races`, E2E |
 | 5 | Si se perdía la respuesta después de guardar, el mensaje invitaba a reservar otra vez | Solo el texto del mensaje | E2E |
+| 6 | Una reserva simultánea al cambio del horario **semanal** podía quedar en un día ya cerrado | Migración 014: mismo candado que bloqueos y reservas. Además avisa de las citas futuras que el cambio deja fuera, sin cancelarlas | `11_weekly_hours`, `schedule-races`, E2E |
 
 Las pruebas reprodujeron los fallos 1 a 4 antes de corregirlos; algunas de funciones nuevas fallaban al principio solo
 porque la función no existía. Las de carreras se comprobaron además quitando el candado: fallan las 7.
@@ -50,9 +51,9 @@ porque la función no existía. Las de carreras se comprobaron además quitando 
 | Suite | Antes | Ahora |
 |---|---|---|
 | Unitarias | 74 | 74 |
-| Base de datos (pgTAP) | 154 | 234 |
-| Integración | 48 | 68 |
-| E2E celular y escritorio | 53 | 85 (3 vueltas seguidas en local, 85/85) |
+| Base de datos (pgTAP) | 154 | 247 |
+| Integración | 48 | 72 |
+| E2E celular y escritorio | 53 | 87 (antes de la 014: 3 vueltas seguidas en local, 85/85) |
 | E2E Safari (WebKit, solo CI) | 0 | 9 |
 
 La CI 47000008820 falló (93 de 94) por una prueba inestable que ya existía, "el barbero no ve ni abre las
@@ -66,7 +67,4 @@ La CI 47002277109 (`6fdb350`) pasó dos veces seguidas: 94/94 E2E en ambas, unos
 
 - Al reprogramar en pantallas estrechas, horas como "10:00 a. m." se parten en dos líneas.
 - `global-error.tsx` usa la letra genérica del navegador: no carga las fuentes del layout raíz.
-- Cambiar el horario **semanal** no usa el candado de las reservas: una reserva que se guarda en ese instante
-  puede quedar con el horario anterior. Comprobado en local (2026-12-02) con una sonda temporal; corregirlo exige una
-  migración: **pendiente de decisión del dueño**. Tampoco avisa de citas que quedan fuera.
 - `npm ci` avisa de que ESLint 9 ya no tiene soporte. No afecta a la app.

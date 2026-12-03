@@ -15,8 +15,8 @@ function refresh() {
   revalidatePath("/admin", "layout");
 }
 
-/** Reemplaza el horario semanal completo de forma atómica (función de BD). */
-export async function saveWeeklyHoursAction(input: unknown): Promise<AdminResult> {
+/** Reemplaza el horario semanal completo de forma atómica e informa cuántas citas quedan fuera (no se cancelan). */
+export async function saveWeeklyHoursAction(input: unknown): Promise<AdminResult<{ affected: number }>> {
   const ctx = await requireAdminContext();
   if (!canManage(ctx)) return forbidden();
   if (!ctx.staffId) return invalid("No hay un barbero activo configurado.");
@@ -24,10 +24,10 @@ export async function saveWeeklyHoursAction(input: unknown): Promise<AdminResult
   if (!parsed.success) return invalid(parsed.error.issues[0].message);
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_set_weekly_hours", { p_staff_id: ctx.staffId, p_hours: parsed.data });
+  const { data: affected, error } = await supabase.rpc("admin_save_weekly_hours", { p_staff_id: ctx.staffId, p_hours: parsed.data });
   if (error) return adminError(error);
   refresh();
-  return { ok: true, data: undefined };
+  return { ok: true, data: { affected } };
 }
 
 /** Día especial para toda la barbería: cerrado (festivo, vacaciones) u horario distinto. */

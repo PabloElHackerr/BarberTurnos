@@ -131,6 +131,26 @@ test("horario semanal: cerrar un día desde el panel lo quita de la página púb
   }
 });
 
+test("horario semanal: avisa de las citas que quedan fuera y no las cancela", async ({ page }) => {
+  const saturday = day(5);
+  const id = seedBooking(`Sábado ${device()}`, "10:00", saturday);
+  const outside = Number(sql(`select count(*) from bookings where status in ('pending', 'confirmed') and starts_at > now()
+    and extract(dow from starts_at at time zone 'America/Bogota') = 6`));
+  const saved = sql("select json_agg(json_build_object('weekday', weekday, 'start_time', start_time, 'end_time', end_time)) from working_hours");
+  try {
+    await page.goto("/admin/horarios");
+    await page.getByRole("switch", { name: /sábado: abierto/i }).uncheck();
+    await page.getByRole("button", { name: "Guardar horario" }).click();
+    await expect(page.getByText(new RegExp(`^${outside} (cita ya reservada queda|citas ya reservadas quedan) fuera`))).toBeVisible();
+    await expect(page.getByText(/No se cancel(ó|aron): rev/)).toBeVisible();
+    expect(sql(`select status from bookings where id = '${id}'`)).toBe("confirmed");
+  } finally {
+    sql(`delete from working_hours; insert into working_hours (barbershop_id, staff_id, weekday, start_time, end_time)
+      select s.barbershop_id, s.id, h.weekday, h.start_time, h.end_time
+      from staff s, json_to_recordset('${saved}') as h(weekday smallint, start_time time, end_time time)`);
+  }
+});
+
 test("identificadores de otra barbería: ni en la dirección ni manipulando la petición", async ({ page }) => {
   const own = seedBooking(`Propia ${device()}`, "18:00");
   const shop = "77777777-7777-4777-8777-777777777777";

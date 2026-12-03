@@ -51,7 +51,19 @@ export function WeeklyHoursEditor({ initial, editable }: { initial: WorkingHour[
         return;
       }
       setSaved(JSON.stringify(days));
-      toast.success("Horario guardado. Los clientes ya ven los cambios.");
+      const title = "Horario guardado. Los clientes ya ven los cambios.";
+      const { affected } = result.data;
+      if (affected > 0) {
+        toast.warning(title, {
+          description:
+            affected === 1
+              ? "1 cita ya reservada queda fuera del nuevo horario. No se canceló: revísala en Turnos."
+              : `${affected} citas ya reservadas quedan fuera del nuevo horario. No se cancelaron: revísalas en Turnos.`,
+          duration: 10000,
+        });
+      } else {
+        toast.success(title);
+      }
     });
   }
 
