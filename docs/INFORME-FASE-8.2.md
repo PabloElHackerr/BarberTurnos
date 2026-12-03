@@ -3,8 +3,8 @@
 Proyecto `barberturnos-pruebas`, plan Free, Ohio (`us-east-2`), PostgreSQL 17. Solo datos ficticios. La app no está
 conectada ni publicada.
 
-**Pendiente antes de cerrar el paso:** activar en Auth la exigencia de la contraseña actual (ver *Fallos*) y decidir
-sobre los 3 archivos de pgTAP sin ejecutar.
+**Sin fallos abiertos.** El dueño activó la exigencia de la contraseña actual y decidió no ejecutar en la nube los
+3 archivos de pgTAP que tocan el secreto (opción A).
 
 ## Migraciones
 14 de 14 aplicadas, sin `seed.sql`. Comparación objeto por objeto con la base local: columnas, funciones,
@@ -23,7 +23,7 @@ restricciones, índices, triggers, políticas, vista y tiempo real idénticos.
 |---|---|
 | pgTAP en la nube, 8 de 11 archivos | 158 de 158 |
 | pgTAP, archivos 02, 04 y 05 | **No ejecutados** (89 pruebas) |
-| Ataques por la API, con 3 usuarios reales de Auth | 26 de 27 |
+| Ataques por la API, con 3 usuarios reales de Auth | 26 de 27; el fallo se corrigió y se repitió |
 | Registro abierto y acceso anónimo | Rechazados |
 
 Los ataques incluyen: leer 15 tablas, 34 intentos de escritura y 10 funciones del panel contra la otra barbería, con
@@ -35,15 +35,16 @@ no dejaron residuos. En la nube, el contenido de 22 tablas, las extensiones y la
 iguales antes y después. No se comparó el Vault: el modo de solo lectura no lo ve, y los 8 archivos no lo tocan.
 
 ## Fallos
-1. **La contraseña se puede cambiar sin escribir la actual.** En local se rechaza. Es un ajuste de Auth en la nube
+1. **Corregido. La contraseña se podía cambiar sin escribir la actual.** En local se rechaza. Es un ajuste de Auth en la nube
    (*Require current password*), no del código. La prueba cambió la del barbero ficticio y la restauró.
+   Tras activarlo: sin la actual y con una incorrecta se rechaza; con la correcta se acepta. Contraseña restaurada.
    Sí funcionan el mínimo de 10 caracteres y la exigencia de letras y números.
 2. **Primer intento de pgTAP fallido** (0 pruebas ejecutadas): la herramienta usa un rol sin acceso a `extensions`.
    Se resolvió en copias temporales con `set local role postgres`. El repositorio no cambió.
 
 ## Inconcluso o no probado
 - **Archivos 02, 04 y 05:** hacen `delete from vault.secrets` sobre el secreto real y luego lo deshacen. No se
-  ejecutaron para no tocar datos preexistentes. Cubren disponibilidad, reservas, tickets y autorización de datos.
+  ejecutaron para no tocar datos preexistentes (decisión del dueño). Pasan en local y en la CI. Cubren disponibilidad, reservas, tickets y autorización de datos.
 - **Reserva pública completa:** exige un ticket firmado con el secreto, que nadie ha leído. Queda para el 8.3.
 - `notifications` y `customer_consents` no tenían filas en la barbería atacada: por la API no se probó ahí la
   escritura. Su aislamiento lo cubre el archivo 09 de pgTAP, que sí pasó.
