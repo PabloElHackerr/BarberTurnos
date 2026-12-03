@@ -27,6 +27,18 @@ Netlify Free + Supabase Free + Cloudflare Turnstile. Detalles en [NETLIFY.md](NE
 - Verificar el captcha, incluido el rechazado.
 - Comprobar que las credenciales locales no se filtran durante el despliegue.
 
+### Cómo se comprobará cada uno
+
+| Comprobación | Método |
+|---|---|
+| Cabeceras, nonce y secretos en el navegador | `node scripts/verificar-despliegue.mjs URL` |
+| Límite general | El mismo script con `--limite` (hasta 900 peticiones; gasta algunos créditos) |
+| IP real y falsificación | Reservas desde el PC, con y sin cabeceras falsas, y desde un celular con datos. Se comparan los `ip_hash` guardados: mismo equipo, mismo hash; otra red, otro hash |
+| Captcha | Reserva normal a mano; petición sin token, con token inventado y con token repetido |
+| Tiempo real | Panel abierto mientras se reserva desde otro dispositivo |
+
+El sitio empieza privado. Para estas pruebas hay que hacerlo accesible un rato, con autorización del dueño.
+
 ## Terminado cuando, en la URL pública
 
 - Reservar, ver y cancelar "Mi cita" funciona desde un celular con datos móviles y el captcha real.

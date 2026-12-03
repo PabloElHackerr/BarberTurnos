@@ -71,6 +71,13 @@ Los conteos son medidos y el uso es un supuesto. La duración real (arranque en 
 se puede medir publicado: es el paso 8.4. Al agotarse los 300 créditos **todos los sitios se pausan**. El plan
 Free no permite recargas.
 
+### Incidente del 2026-12-03: 15 créditos gastados
+
+Al importar el repositorio, Netlify publicó `main` como producción en el acto: quedaron 285 de 300 créditos. No hubo
+costo en dinero, el sitio responde 401 sin sesión y `main` no cambió. Las barreras de abajo están en la rama
+`produccion` y en `infra-netlify`, no en `main`. **La próxima importación (8.7):** elegir la rama antes de confirmar o contar con ese gasto.
+No usar el cuadro del agente de IA de Netlify: puede gastar créditos y cambiar código.
+
 ### Cómo se evitan las publicaciones de producción
 
 Solo cuesta 15 créditos una publicación de producción **que termina bien**. Las de rama no cuestan créditos por
