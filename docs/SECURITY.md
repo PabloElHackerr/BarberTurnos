@@ -7,12 +7,13 @@ Cómo se protegen los datos y qué falta antes de salir a producción.
 | Pendiente | Por qué es obligatorio | Estado |
 |---|---|---|
 | **Claves reales de Turnstile** | El captcha ya es obligatorio, pero en local y CI usa las claves de prueba, que aprueban a cualquiera. La app las rechaza en producción. | ❌ Fase 8 |
-| **Secreto de tickets en la nube** | Crear `booking_ticket_secret` en Supabase Vault y `BOOKING_TICKET_SECRET` en Vercel con el mismo valor. | ❌ Fase 8 |
-| Límite general de peticiones (firewall de Vercel) | El límite por IP de la base cuenta reservas, no consultas de disponibilidad. | ❌ Fase 8 |
+| **Secreto de tickets en la nube** | Crear `booking_ticket_secret` en Supabase Vault y `BOOKING_TICKET_SECRET` en Netlify con el mismo valor. | ❌ Fase 8 |
+| Límite general de peticiones | El límite por IP de la base cuenta reservas, no consultas. Ya está en código (`netlify/edge-functions/`); falta comprobarlo publicado. | ❌ Paso 8.3 |
+| **IP no falsificable en Netlify** | Comprobado solo en el emulador: ver [NETLIFY.md](NETLIFY.md). | ❌ Paso 8.3 |
 | **Revisión legal** de la autorización de datos | El texto es un borrador: [legal/autorizacion-datos.md](legal/autorizacion-datos.md). | ❌ Pendiente |
 | Usuarios reales del panel | El usuario `admin@barberia.local` del seed es solo local. En la nube el alta se hace desde el panel de Supabase. `seed.sql` nunca se aplica en producción. | ❌ Fase 8 |
 | **Auth en la nube** | Repetir en Supabase lo de `supabase/config.jsonc`: captcha de Turnstile, contraseña mínima, plantilla de recuperación, URL del sitio y SMTP propio. | ❌ Fase 8 |
-| Límites por IP de Supabase Auth | El login sale del servidor de la app: Auth ve la IP de Vercel, no la del usuario. Revisar los límites. Mientras tanto protege el captcha. | ❌ Fase 8 |
+| Límites por IP de Supabase Auth | El login sale del servidor de la app: Auth ve la IP de Netlify, no la del usuario. Revisar los límites. Mientras tanto protege el captcha. | ❌ Fase 8 |
 
 ## Reserva pública: captcha, ticket y límite por conexión
 
@@ -32,12 +33,12 @@ Cómo se protegen los datos y qué falta antes de salir a producción.
 | Filtración del secreto de tickets | Permite saltarse el captcha y el límite por IP. No da acceso a ningún dato. No se usa `service_role`. |
 | Secreto ausente en Vault | Se rechaza toda reserva pública (`tickets_not_configured`). |
 | Token de Turnstile repetido | Cloudflare puede aprobar dos usos casi simultáneos. El id del ticket se deriva del token: solo sale una reserva. |
-| IP | Solo se confía en `x-vercel-forwarded-for`. Se guarda un HMAC, nunca la IP, y se borra pasadas 2 horas cuando entra la siguiente reserva. IPv6 se agrupa por /64. |
+| IP | Solo se confía en la que da la plataforma (`Netlify.context.ip`), nunca en `x-forwarded-for` y similares. Se guarda un HMAC, nunca la IP, y se borra pasadas 2 horas cuando entra la siguiente reserva. IPv6 se agrupa por /64. |
 | Límite | 10 reservas por hora y conexión en cada barbería, ajustable en Configuración. Las manuales no tienen límite. |
-| Rotar el secreto | Cambiarlo en Vault y en Vercel, y volver a desplegar. Entre ambos pasos las reservas públicas se rechazan. |
+| Rotar el secreto | Cambiarlo en Vault y en Netlify, y volver a desplegar. Entre ambos pasos las reservas públicas se rechazan. |
 
 Crear el secreto en la nube (Fase 8): `openssl rand -hex 32`, y guardarlo en Supabase → Vault con el
-nombre `booking_ticket_secret` y en Vercel. Nunca en el chat ni en el repositorio.
+nombre `booking_ticket_secret` y en Netlify. Nunca en el chat ni en el repositorio.
 
 ### Límite por conexión y conexiones compartidas
 
@@ -53,7 +54,7 @@ nombre `booking_ticket_secret` y en Vercel. Nunca en el chat ni en el repositori
 - Qué se puede hacer: esperar a que las reservas anteriores cumplan una hora, usar otra conexión, crear
   la reserva desde el panel o subir el límite en Configuración (de 1 a 1000; dueño o administrador).
 - Es independiente del límite de citas activas por celular, que se aplica además.
-- Fuera de Vercel (local y CI) **todos los dispositivos cuentan como una sola conexión**, también un
+- Fuera de un hosting (local y CI) **todos los dispositivos cuentan como una sola conexión**, también un
   celular que entre al servidor local.
 
 ## Autorización de datos (Habeas Data)
@@ -82,7 +83,7 @@ para el asesor legal en [legal/autorizacion-datos.md](legal/autorizacion-datos.m
   vuelo. No permite ejecutar código.
 - El nonce obliga a que todas las páginas sean dinámicas.
 - `CSP_REPORT_ONLY=1` avisa en la consola sin bloquear: útil al estrenar el dominio.
-- **HSTS** (2 años, con subdominios) y `upgrade-insecure-requests` solo con `VERCEL_ENV=production`.
+- **HSTS** (2 años, con subdominios) y `upgrade-insecure-requests` solo si `NEXT_PUBLIC_SITE_URL` es `https://`.
   Antes de activar el dominio, comprobar que todos sus subdominios usan HTTPS.
 
 ## Enlaces privados "Mi cita" (revisión de la Fase 5)
