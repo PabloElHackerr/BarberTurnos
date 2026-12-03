@@ -4,14 +4,20 @@ import { z } from "zod";
 
 import { isTurnstileTestSecret } from "@/features/captcha/verify";
 
+import { allowsTestCaptcha } from "./deployment";
+
 /** Secretos: solo servidor. Nunca llevan el prefijo NEXT_PUBLIC_ ni se registran. */
 const serverEnvSchema = z.object({
   BOOKING_TICKET_SECRET: z.string().regex(/^[0-9a-f]{64}$/),
-  // Las claves de prueba aprueban a cualquiera: en producción se rechazan.
+  // Las claves de prueba aprueban a cualquiera: en un sitio publicado se rechazan.
   TURNSTILE_SECRET_KEY: z
     .string()
     .min(10)
-    .refine((v) => process.env.VERCEL_ENV !== "production" || !isTurnstileTestSecret(v)),
+    .refine(
+      (v) =>
+        !isTurnstileTestSecret(v) ||
+        allowsTestCaptcha({ siteUrl: process.env.NEXT_PUBLIC_SITE_URL, appEnv: process.env.APP_ENV }),
+    ),
 });
 
 let cached: z.infer<typeof serverEnvSchema> | undefined;

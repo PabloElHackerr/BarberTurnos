@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCsp } from "./csp";
+import { buildCsp, requestNonce } from "./csp";
 
 const base = { nonce: "abc123", supabaseUrl: "https://demo.supabase.co/" };
 
@@ -22,5 +22,25 @@ describe("buildCsp", () => {
     expect(buildCsp({ ...base, dev: true })).toContain("'unsafe-eval'");
     expect(buildCsp(base)).not.toContain("upgrade-insecure-requests");
     expect(buildCsp({ ...base, https: true })).toContain("upgrade-insecure-requests");
+  });
+});
+
+describe("requestNonce: Netlify ejecuta proxy.ts dos veces por petición", () => {
+  const first = requestNonce(new Headers());
+  const csp = buildCsp({ ...base, nonce: first });
+
+  it("crea uno distinto en cada petición", () => {
+    expect(first).not.toBe(requestNonce(new Headers()));
+  });
+  it("la segunda ejecución reutiliza el de la primera", () => {
+    expect(requestNonce(new Headers({ "x-nf-next-middleware": "skip", "content-security-policy": csp }))).toBe(first);
+    expect(requestNonce(new Headers({ "x-nf-next-middleware": "skip", "content-security-policy-report-only": csp }))).toBe(first);
+  });
+  it("no acepta el nonce de una petición normal ni uno con otro formato", () => {
+    expect(requestNonce(new Headers({ "content-security-policy": csp }))).not.toBe(first);
+    for (const bad of ["abc", "x' 'unsafe-inline", ""]) {
+      const nonce = requestNonce(new Headers({ "x-nf-next-middleware": "skip", "content-security-policy": `script-src 'nonce-${bad}'` }));
+      expect(nonce).toMatch(/^[A-Za-z0-9+/]{48}$/);
+    }
   });
 });

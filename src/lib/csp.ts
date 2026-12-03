@@ -1,5 +1,20 @@
 const TURNSTILE = "https://challenges.cloudflare.com";
 
+/**
+ * Nonce de la petición. En Netlify proxy.ts corre primero en el edge y otra vez dentro de la
+ * función: sin reutilizar el primero, el HTML y la cabecera llevarían nonces distintos y el
+ * navegador bloquearía todos los scripts. El edge sobrescribe siempre ambas cabeceras; otro
+ * sitio no puede añadirlas a la visita de una víctima y solo se acepta el formato propio.
+ */
+export function requestNonce(headers: Headers): string {
+  if (headers.get("x-nf-next-middleware") === "skip") {
+    const csp = headers.get("content-security-policy") ?? headers.get("content-security-policy-report-only");
+    const nonce = csp?.match(/'nonce-([A-Za-z0-9+/]{48})'/)?.[1];
+    if (nonce) return nonce;
+  }
+  return btoa(crypto.randomUUID());
+}
+
 type Options = {
   nonce: string;
   supabaseUrl: string;

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { buildCsp } from "@/lib/csp";
+import { buildCsp, requestNonce } from "@/lib/csp";
+import { isHttpsSite } from "@/lib/deployment";
 import { publicEnv } from "@/lib/env";
 import { updateSession } from "@/lib/supabase/proxy";
 
@@ -9,10 +10,10 @@ const SESSION_ROUTES = /^\/(admin|login|auth)(\/|$)/;
 
 export async function proxy(request: NextRequest) {
   const csp = buildCsp({
-    nonce: btoa(crypto.randomUUID()),
+    nonce: requestNonce(request.headers),
     supabaseUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL,
     dev: process.env.NODE_ENV === "development",
-    https: process.env.VERCEL_ENV === "production",
+    https: isHttpsSite(publicEnv().NEXT_PUBLIC_SITE_URL),
   });
   // CSP_REPORT_ONLY=1 avisa en la consola sin bloquear (para estrenar un dominio).
   const header = process.env.CSP_REPORT_ONLY === "1" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
