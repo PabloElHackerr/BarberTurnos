@@ -195,7 +195,11 @@ test("el barbero no ve ni abre las secciones del dueño", async ({ page, context
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("link", { name: "Servicios" })).toHaveCount(0);
   for (const path of ["/admin/servicios", "/admin/configuracion"]) {
-    await page.goto(path);
+    const response = await page.goto(path);
+    expect(await response!.text()).not.toMatch(/Nuevo servicio|Guardar reglas|Guardar datos/);
+    // La redirección llega por streaming: sin esperarla, cancelaría la siguiente navegación.
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: /Nuevo servicio|Guardar/ })).toHaveCount(0);
   }
 });

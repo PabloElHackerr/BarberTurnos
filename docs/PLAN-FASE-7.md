@@ -54,6 +54,11 @@ Cada prueba de los fallos 1 a 4 falló antes de la corrección. Las de carreras 
 | E2E celular y escritorio | 53 | 85 (3 vueltas seguidas en local, 85/85) |
 | E2E Safari (WebKit, solo CI) | 0 | 9 |
 
+La CI 47000008820 falló (93 de 94) por una prueba inestable que ya existía, "el barbero no ve ni abre las
+secciones del dueño": no esperaba la redirección a `/admin`, que cancelaba la navegación siguiente
+(reproducido 5 de 60 veces; nunca se mostró contenido del dueño). Ahora la espera y además revisa la
+respuesta del servidor: 60 repeticiones correctas.
+
 ## Observaciones sin cambiar
 
 - Al reprogramar en pantallas estrechas, horas como "10:00 a. m." se parten en dos líneas.
