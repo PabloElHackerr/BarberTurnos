@@ -71,8 +71,17 @@ Los conteos son medidos y el uso es un supuesto. La duración real (arranque en 
 se puede medir publicado: es el paso 8.4. Al agotarse los 300 créditos **todos los sitios se pausan**. El plan
 Free no permite recargas.
 
-Para no gastar en publicaciones, en el panel la rama de producción será `produccion`, no `main`. Las vistas
-previas no cuestan créditos.
+### Cómo se evitan las publicaciones de producción
+
+Solo cuesta 15 créditos una publicación de producción **que termina bien**. Las de rama no cuestan créditos por
+publicar, aunque sus visitas y cómputo sí consumen. Barreras, de fuera adentro:
+
+1. En el panel, la rama de producción es `produccion`, donde no se sube nada. `main` no está conectada a ninguna publicación.
+2. `ignore` en `netlify.toml` cancela cualquier compilación de producción. No frena los *build hooks*: no se crean.
+3. Las variables se ponen solo en *Branch deploys*. Sin `NEXT_PUBLIC_SITE_URL` https, la compilación falla (0 créditos).
+4. *Branch deploys* solo para `infra-netlify`. *Deploy Previews* desactivadas: el repositorio es público y un
+   *fork* podría abrir una petición para intentar leer las variables.
+5. *Auto recharge* está desactivada por defecto y el plan Free no la tiene. Para frenarlo todo: *Stopped builds*.
 
 ## Volver atrás
 

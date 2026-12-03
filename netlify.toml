@@ -3,6 +3,9 @@
 [build]
   command = "npm run build"
   publish = ".next"
+  # Código 0 = no compilar. Impide publicar en producción (15 créditos) durante las pruebas.
+  # Se quita en el paso 8.7, con autorización del dueño.
+  ignore = '[ "$CONTEXT" = "production" ] || [ "$BRANCH" = "produccion" ]'
 
 [build.environment]
   NODE_VERSION = "24"
